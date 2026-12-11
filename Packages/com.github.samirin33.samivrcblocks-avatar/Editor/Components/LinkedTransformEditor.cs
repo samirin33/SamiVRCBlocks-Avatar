@@ -90,7 +90,7 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.Space(5);
 
                 EditorGUILayout.LabelField("ソース");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 if (serializedObject.isEditingMultipleObjects)
                 {
                     // 配列サイズが揃っていないと、複数選択で書き込んだときに短い側へ切り詰められる
@@ -178,7 +178,7 @@ namespace Samirin33.NDMF.Components.Editor
             string offsetLabel = "オフセット")
         {
             EditorGUILayout.LabelField(title);
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             EditorGUILayout.PropertyField(enableProp, new GUIContent(enableLabel, $"オンのとき、ソースの{title}をターゲットへコピーします"));
             if (enableProp.boolValue || enableProp.hasMultipleDifferentValues)
             {

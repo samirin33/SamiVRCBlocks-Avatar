@@ -27,11 +27,11 @@ namespace Samirin33.NDMF.Components.Editor
                 serializedObject.Update();
 
                 DrawHelpBoxWithDefaultFont(
-                    "指定したパラメーターが閾値の間隔をまたいで変化したとき、(パラメーター名)_ValueChanged トリガーが有効になります。読み込み直後の値では発行しません。",
+                    "指定したパラメーターが閾値の間隔をまたいで変化したとき、(パラメーター名)_ValueChanged トリガーが有効になります。",
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("監視パラメータ設定");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 if (_observeSettings != null)
                 {
                     var canEditArray = CanEditArrayStructure(serializedObject);
@@ -51,28 +51,22 @@ namespace Samirin33.NDMF.Components.Editor
 
                     ApplyArrayRowAction(_observeSettings, pendingIndex, pendingAction);
 
-                    using (new EditorGUI.DisabledScope(!canEditArray))
-                    {
-                        if (GUILayout.Button("+ 追加"))
-                            AddSetting();
-                    }
+                    if (DrawAddRow("項目を追加", canEditArray))
+                        AddSetting();
                 }
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(5);
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawWriteDefaultsSettings(_matchAvatarWriteDefaults, _writeDefault);
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField("マニュアル生成", EditorStyles.boldLabel);
-                if (GUILayout.Button("Animatorをマニュアル生成", GUILayout.Height(15)))
+                if (DrawManualGenerateSection())
                 {
                     serializedObject.ApplyModifiedProperties();
                     ManualGenerateAnimator();
                 }
-                EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
             });
@@ -89,7 +83,7 @@ namespace Samirin33.NDMF.Components.Editor
             var intMinProp = element.FindPropertyRelative("intMin");
             var intMaxProp = element.FindPropertyRelative("intMax");
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true));
+            BeginSection();
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(paramNameProp.hasMultipleDifferentValues ? "—" : paramNameProp.stringValue);
@@ -192,7 +186,7 @@ namespace Samirin33.NDMF.Components.Editor
             {
                 EditorGUILayout.BeginHorizontal();
                 EditorGUILayout.LabelField(triggerName, GUILayout.ExpandWidth(true));
-                if (GUILayout.Button("コピー", GUILayout.Width(50)))
+                if (DrawCopyIconButton("パラメータ名をコピー"))
                     EditorGUIUtility.systemCopyBuffer = triggerName;
                 EditorGUILayout.EndHorizontal();
             }

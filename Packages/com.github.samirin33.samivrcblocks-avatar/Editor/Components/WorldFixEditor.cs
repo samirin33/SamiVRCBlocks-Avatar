@@ -72,7 +72,7 @@ namespace Samirin33.NDMF.Components.Editor
                     _scaleX, ScaleAxisX, _scaleY, ScaleAxisY, _scaleZ, ScaleAxisZ);
 
                 EditorGUILayout.LabelField("エディタ");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.PropertyField(_editorApply, EditorApplyContent);
                 DrawHelpBoxWithDefaultFont("有効にすると、プレイモードでない際にも設定がシーンビューに反映されます。", MessageType.None);
                 EditorGUILayout.EndVertical();
@@ -93,7 +93,7 @@ namespace Samirin33.NDMF.Components.Editor
             GUIContent axisZContent)
         {
             EditorGUILayout.LabelField(title);
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             EditorGUILayout.PropertyField(enableProp, enableContent);
             if (enableProp.boolValue || enableProp.hasMultipleDifferentValues)
             {

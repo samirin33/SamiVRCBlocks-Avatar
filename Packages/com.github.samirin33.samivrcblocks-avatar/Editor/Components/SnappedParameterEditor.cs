@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -34,7 +35,7 @@ namespace Samirin33.NDMF.Components.Editor
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("スナップ設定");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 if (_snapSettings != null)
                 {
                     DrawBulkSmoothWeightControls();
@@ -54,12 +55,17 @@ namespace Samirin33.NDMF.Components.Editor
                         var divisionsProp = element.FindPropertyRelative("divisions");
                         var smoothWeightProp = element.FindPropertyRelative("smoothWeight");
 
-                        EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true));
+                        BeginSection();
+
+                        var foldoutTitle = paramNameProp.hasMultipleDifferentValues
+                            ? "—"
+                            : (string.IsNullOrEmpty(paramNameProp.stringValue) ? "Param" : paramNameProp.stringValue);
 
                         EditorGUILayout.BeginHorizontal();
-                        EditorGUILayout.LabelField(paramNameProp.hasMultipleDifferentValues
-                            ? "—"
-                            : (string.IsNullOrEmpty(paramNameProp.stringValue) ? "Param" : paramNameProp.stringValue));
+                        // Foldout の三角が左端に張り付かないよう右へずらす
+                        GUILayout.Space(12f);
+                        // 開閉状態は要素自身の isExpanded に持たせ、並べ替え・削除でずれないようにする
+                        element.isExpanded = EditorGUILayout.Foldout(element.isExpanded, foldoutTitle, true);
                         GUILayout.FlexibleSpace();
                         var action = DrawArrayRowButtons(i, _snapSettings.arraySize, canEditArray);
                         if (action != ArrayRowAction.None)
@@ -69,56 +75,59 @@ namespace Samirin33.NDMF.Components.Editor
                         }
                         EditorGUILayout.EndHorizontal();
 
-                        EditorGUILayout.PropertyField(paramNameProp, new GUIContent("パラメータ名"));
-                        EditorGUILayout.PropertyField(floatRangePresetProp, new GUIContent("Float範囲"));
-
-                        if (!floatRangePresetProp.hasMultipleDifferentValues
-                            && (SnappedParameter.FloatRangePreset)floatRangePresetProp.enumValueIndex
-                            == SnappedParameter.FloatRangePreset.Custom)
+                        if (element.isExpanded)
                         {
-                            DrawCustomFloatRange(customFloatMinProp, customFloatMaxProp);
-                        }
+                            EditorGUILayout.PropertyField(paramNameProp, new GUIContent("パラメータ名"));
+                            EditorGUILayout.PropertyField(floatRangePresetProp, new GUIContent("Float範囲"));
 
-                        EditorGUI.showMixedValue = divisionsProp.hasMultipleDifferentValues;
-                        EditorGUI.BeginChangeCheck();
-                        var divisions = EditorGUILayout.IntSlider(
-                            new GUIContent("分割数", "範囲を何等分するか。段階数は分割数+1（端点を含む）。"),
-                            divisionsProp.intValue,
-                            SnappedParameter.MinDivisions,
-                            SnappedParameter.MaxDivisions);
-                        if (EditorGUI.EndChangeCheck())
-                            divisionsProp.intValue = divisions;
-                        EditorGUI.showMixedValue = false;
+                            if (!floatRangePresetProp.hasMultipleDifferentValues
+                                && (SnappedParameter.FloatRangePreset)floatRangePresetProp.enumValueIndex
+                                == SnappedParameter.FloatRangePreset.Custom)
+                            {
+                                DrawCustomFloatRange(customFloatMinProp, customFloatMaxProp);
+                            }
 
-                        DrawSmoothWeightField(smoothWeightProp);
+                            EditorGUI.showMixedValue = divisionsProp.hasMultipleDifferentValues;
+                            EditorGUI.BeginChangeCheck();
+                            var divisions = EditorGUILayout.IntSlider(
+                                new GUIContent("分割数", "範囲を何等分するか。段階数は分割数+1（端点を含む）。"),
+                                divisionsProp.intValue,
+                                SnappedParameter.MinDivisions,
+                                SnappedParameter.MaxDivisions);
+                            if (EditorGUI.EndChangeCheck())
+                                divisionsProp.intValue = divisions;
+                            EditorGUI.showMixedValue = false;
 
-                        if (showSummary)
-                        {
-                            var description = GetParamDescription(element);
-                            if (!string.IsNullOrEmpty(description))
-                                DrawHelpBoxWithDefaultFont(description, MessageType.None);
+                            DrawSmoothWeightField(smoothWeightProp);
 
-                            var paramName = string.IsNullOrEmpty(paramNameProp.stringValue)
-                                ? "Param"
-                                : paramNameProp.stringValue;
-                            var snappedName = SnappedParameter.GetSnappedParamName(paramName);
-                            var snapSmoothedName = SnappedParameter.GetSnapSmoothedParamName(paramName);
+                            if (showSummary)
+                            {
+                                var description = GetParamDescription(element);
+                                if (!string.IsNullOrEmpty(description))
+                                    DrawHelpBoxWithDefaultFont(description, MessageType.None);
 
-                            DrawHelpBoxWithDefaultFont(
-                                "分解能に合わせてスナップとスムージングされた数値を以下から取得できます。",
-                                MessageType.None);
+                                var paramName = string.IsNullOrEmpty(paramNameProp.stringValue)
+                                    ? "Param"
+                                    : paramNameProp.stringValue;
+                                var snappedName = SnappedParameter.GetSnappedParamName(paramName);
+                                var snapSmoothedName = SnappedParameter.GetSnapSmoothedParamName(paramName);
 
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(snappedName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = snappedName;
-                            EditorGUILayout.EndHorizontal();
+                                DrawHelpBoxWithDefaultFont(
+                                    "分解能に合わせてスナップとスムージングされた数値を以下から取得できます。",
+                                    MessageType.None);
 
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(snapSmoothedName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = snapSmoothedName;
-                            EditorGUILayout.EndHorizontal();
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(snappedName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = snappedName;
+                                EditorGUILayout.EndHorizontal();
+
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(snapSmoothedName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = snapSmoothedName;
+                                EditorGUILayout.EndHorizontal();
+                            }
                         }
 
                         EditorGUILayout.EndVertical();
@@ -127,16 +136,13 @@ namespace Samirin33.NDMF.Components.Editor
 
                     ApplyArrayRowAction(_snapSettings, pendingIndex, pendingAction);
 
-                    using (new EditorGUI.DisabledScope(!canEditArray))
-                    {
-                        if (GUILayout.Button("+ 追加"))
-                            AddElement();
-                    }
+                    if (DrawAddRow("項目を追加", canEditArray))
+                        AddElement();
                 }
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(5);
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawWriteDefaultsSettings(_matchAvatarWriteDefaults, _writeDefault);
                 EditorGUILayout.PropertyField(_replaceWithSnapSmoothedInAnimator, new GUIContent(
                     "Animator内のFloatパラメーターをSnapSmoothedに置き換える",
@@ -144,14 +150,11 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField("マニュアル生成", EditorStyles.boldLabel);
-                if (GUILayout.Button("Animatorをマニュアル生成", GUILayout.Height(15)))
+                if (DrawManualGenerateSection())
                 {
                     serializedObject.ApplyModifiedProperties();
                     ManualGenerateAnimator();
                 }
-                EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
             });
@@ -162,6 +165,7 @@ namespace Samirin33.NDMF.Components.Editor
             var index = _snapSettings.arraySize;
             _snapSettings.InsertArrayElementAtIndex(index);
             var newElement = _snapSettings.GetArrayElementAtIndex(index);
+            newElement.isExpanded = true;
 
             var paramNameProp = newElement.FindPropertyRelative("paramName");
             if (paramNameProp != null)
@@ -200,13 +204,13 @@ namespace Samirin33.NDMF.Components.Editor
         private void DrawBulkSmoothWeightControls()
         {
             EditorGUILayout.LabelField("スムーズ度の一括設定", EditorStyles.boldLabel);
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
 
             EditorGUILayout.BeginHorizontal();
             DrawSmoothWeightValue(null, ref _bulkSmoothWeight);
             using (new EditorGUI.DisabledScope(_snapSettings.arraySize == 0))
             {
-                if (GUILayout.Button("一括適用", GUILayout.Width(110)))
+                if (SamirinUi.IconLabelButton(SamirinUi.Icons.Apply, "一括適用", "すべての項目にスムーズ度を適用", GUILayout.Width(80)))
                     ApplyBulkSmoothWeight();
             }
             EditorGUILayout.EndHorizontal();

@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using VRC.SDK3.Avatars.Components;
 using nadena.dev.ndmf.runtime;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -126,7 +127,7 @@ namespace Samirin33.NDMF.Components.Editor
             "VRC Head Chop の Global Scale Factor。一人称視点で頭を縮小するときの倍率です。");
         private static readonly GUIContent EditorFollowContent = new GUIContent(
             "エディタ上で追従",
-            "オンのとき、再生していないエディタ上でも制御用オブジェクトをヒューマノイドのボーンに追従させます。");
+            "オンのとき、再生していないエディタ上でも制御用オブジェクトとプレイヤー追従オブジェクトをヒューマノイドのボーンに追従させます。オフにしてから動かすと、再オン時にその位置をオフセットとして覚えます。");
         private static readonly GUIContent AddHeadChopContent = new GUIContent(
             "Head Chop を追加",
             "ビルド時に頭へ VRC Head Chop を追加します。");
@@ -205,7 +206,7 @@ namespace Samirin33.NDMF.Components.Editor
             {
                 serializedObject.Update();
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.LabelField("Animatorで制御できます", EditorStyles.miniLabel);
                 EditorGUILayout.PropertyField(_sourceApplyEnabled, new GUIContent("ポーズ反映トグル"));
                 if (_addHeadChop != null && (_addHeadChop.boolValue || _addHeadChop.hasMultipleDifferentValues))
@@ -587,9 +588,10 @@ namespace Samirin33.NDMF.Components.Editor
             if (count > 0)
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("すべて展開", EditorStyles.miniButtonLeft))
+                GUILayout.FlexibleSpace();
+                if (SamirinUi.IconButton(null, "すべて展開", 22f, "▼"))
                     SetAllGroupFoldouts(true);
-                if (GUILayout.Button("すべて折りたたむ", EditorStyles.miniButtonRight))
+                if (SamirinUi.IconButton(null, "すべて折りたたむ", 22f, "▶"))
                     SetAllGroupFoldouts(false);
                 EditorGUILayout.EndHorizontal();
                 EditorGUILayout.Space(2);
@@ -635,11 +637,8 @@ namespace Samirin33.NDMF.Components.Editor
             if (removeIndex >= 0)
                 ApplyArrayRowAction(_links, removeIndex, ArrayRowAction.Remove);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
-            {
-                if (GUILayout.Button("追加"))
-                    AddLink();
-            }
+            if (DrawAddRow("制御用オブジェクトを追加", canEditArray))
+                AddLink();
 
             EditorGUI.indentLevel--;
         }
@@ -685,7 +684,7 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.PropertyField(target, GUIContent.none);
                 using (new EditorGUI.DisabledScope(!canEditArray))
                 {
-                    if (GUILayout.Button("削除", EditorStyles.miniButton, GUILayout.Width(40)))
+                    if (DrawDeleteIconButton())
                         removeIndex = i;
                 }
                 EditorGUILayout.EndHorizontal();
@@ -694,17 +693,14 @@ namespace Samirin33.NDMF.Components.Editor
             if (removeIndex >= 0)
                 ApplyArrayRowAction(_playerFollowObjects, removeIndex, ArrayRowAction.Remove);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
+            if (DrawAddRow("プレイヤー追従オブジェクトを追加", canEditArray))
             {
-                if (GUILayout.Button("追加"))
-                {
-                    var index = _playerFollowObjects.arraySize;
-                    _playerFollowObjects.InsertArrayElementAtIndex(index);
-                    var entry = _playerFollowObjects.GetArrayElementAtIndex(index);
-                    entry.FindPropertyRelative(nameof(ControllableHumanoid.PlayerFollowEntry.bone)).enumValueIndex =
-                        (int)HumanBodyBones.Head;
-                    entry.FindPropertyRelative(nameof(ControllableHumanoid.PlayerFollowEntry.target)).objectReferenceValue = null;
-                }
+                var index = _playerFollowObjects.arraySize;
+                _playerFollowObjects.InsertArrayElementAtIndex(index);
+                var entry = _playerFollowObjects.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative(nameof(ControllableHumanoid.PlayerFollowEntry.bone)).enumValueIndex =
+                    (int)HumanBodyBones.Head;
+                entry.FindPropertyRelative(nameof(ControllableHumanoid.PlayerFollowEntry.target)).objectReferenceValue = null;
             }
             EditorGUI.indentLevel--;
         }
@@ -835,7 +831,7 @@ namespace Samirin33.NDMF.Components.Editor
                 "ローカルを保持",
                 "オンのとき、付け替え前のワールド位置・回転・スケールを維持します。Armature のスケールが 1 でないモデルでも子が原点に潰れません。オフのとき、childParent との間にローカル座標を打ち消すオブジェクトを挟み、合成結果を位置 0、回転 0、スケール 1 にします。親やボーンのスケールが 1 でなくても、生成元の見た目の大きさは保持します。");
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField($"{parentName} の子", EditorStyles.boldLabel);
@@ -843,7 +839,7 @@ namespace Samirin33.NDMF.Components.Editor
             var removeClicked = false;
             using (new EditorGUI.DisabledScope(!canEditArray))
             {
-                if (GUILayout.Button("削除", EditorStyles.miniButton, GUILayout.Width(40)))
+                if (DrawDeleteIconButton())
                     removeClicked = true;
             }
             EditorGUILayout.EndHorizontal();
@@ -904,8 +900,11 @@ namespace Samirin33.NDMF.Components.Editor
                 if (slots != null && !SlotsMatch(slots, children))
                 {
                     DrawHelpBoxWithDefaultFont("子ボーンの一覧が現在のアバターと一致していません。", MessageType.Warning);
-                    if (GUILayout.Button("子ボーン一覧を更新"))
+                    EditorGUILayout.BeginHorizontal();
+                    GUILayout.FlexibleSpace();
+                    if (DrawRefreshIconButton("子ボーン一覧を更新"))
                         SyncChildParentSlots(entry, parentIsRoot, parentBone);
+                    EditorGUILayout.EndHorizontal();
                 }
             }
 

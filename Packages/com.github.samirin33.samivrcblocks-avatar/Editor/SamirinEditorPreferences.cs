@@ -53,7 +53,7 @@ namespace Samirin33.Editor
                         "パネルにカスタム背景画像（角丸・枠線）を表示します。オフにすると背景処理を省略して軽量化します。");
 
                     EditorGUILayout.Space(4);
-                    EditorGUILayout.HelpBox(
+                    SamirinUi.Message(
                         "オフにした項目は描画処理が省略され、エディタの負荷を下げられます。",
                         MessageType.None
                     );

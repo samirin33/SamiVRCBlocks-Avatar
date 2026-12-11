@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 
 namespace Samirin33.NDMF.Components.Editor
@@ -49,13 +50,13 @@ namespace Samirin33.NDMF.Components.Editor
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("取得する回転");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawEntries();
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(5);
 
                 EditorGUILayout.LabelField("Contact / Constraint");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.PropertyField(_localOnly, new GUIContent("Local Only", _localOnly.tooltip));
                 if (!_localOnly.hasMultipleDifferentValues && _localOnly.boolValue)
                 {
@@ -71,16 +72,18 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
+                EditorGUILayout.BeginHorizontal();
                 EditorGUILayout.LabelField("確認用", EditorStyles.boldLabel);
                 using (new EditorGUI.DisabledScope(serializedObject.isEditingMultipleObjects))
                 {
-                    if (GUILayout.Button("Animator をアセットとして書き出す", GUILayout.Height(15)))
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Save, "Animator をアセットとして書き出す", 28f))
                     {
                         serializedObject.ApplyModifiedProperties();
                         ExportController();
                     }
                 }
+                EditorGUILayout.EndHorizontal();
                 EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
@@ -98,7 +101,7 @@ namespace Samirin33.NDMF.Components.Editor
                 var element = _entries.GetArrayElementAtIndex(i);
                 var parameterName = element.FindPropertyRelative("parameterName");
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true));
+                BeginSection();
 
                 EditorGUILayout.BeginHorizontal();
                 var title = parameterName.hasMultipleDifferentValues
@@ -122,11 +125,8 @@ namespace Samirin33.NDMF.Components.Editor
 
             ApplyArrayRowAction(_entries, pendingIndex, pendingAction);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
-            {
-                if (GUILayout.Button("+ 追加"))
-                    AddEntry();
-            }
+            if (DrawAddRow("項目を追加", canEditArray))
+                AddEntry();
         }
 
         private void DrawEntry(SerializedProperty element, int index)

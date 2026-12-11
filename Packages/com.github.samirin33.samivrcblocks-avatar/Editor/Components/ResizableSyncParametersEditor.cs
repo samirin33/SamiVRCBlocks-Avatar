@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -34,7 +35,7 @@ namespace Samirin33.NDMF.Components.Editor
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("同期パラメータ設定");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 if (_syncParamSettings != null)
                 {
                     DrawBulkSmoothWeightControls();
@@ -59,10 +60,19 @@ namespace Samirin33.NDMF.Components.Editor
                         var divisionTypeProp = element.FindPropertyRelative("divisionType");
                         var smoothWeightProp = element.FindPropertyRelative("smoothWeight");
 
-                        EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true));
+                        BeginSection();
+
+                        var foldoutTitle = paramNameProp.hasMultipleDifferentValues
+                            ? "—"
+                            : (string.IsNullOrEmpty(paramNameProp.stringValue)
+                                ? GetDefaultParamName(element)
+                                : paramNameProp.stringValue);
 
                         EditorGUILayout.BeginHorizontal();
-                        EditorGUILayout.LabelField(paramNameProp.hasMultipleDifferentValues ? "—" : paramNameProp.stringValue);
+                        // Foldout の三角が左端に張り付かないよう右へずらす
+                        GUILayout.Space(12f);
+                        // 開閉状態は要素自身の isExpanded に持たせ、並べ替え・削除でずれないようにする
+                        element.isExpanded = EditorGUILayout.Foldout(element.isExpanded, foldoutTitle, true);
                         GUILayout.FlexibleSpace();
                         var action = DrawArrayRowButtons(i, _syncParamSettings.arraySize, canEditArray);
                         if (action != ArrayRowAction.None)
@@ -72,117 +82,120 @@ namespace Samirin33.NDMF.Components.Editor
                         }
                         EditorGUILayout.EndHorizontal();
 
-                        EditorGUILayout.PropertyField(paramNameProp, new GUIContent("パラメータ名"));
-                        EditorGUI.BeginChangeCheck();
-                        EditorGUILayout.PropertyField(paramTypeProp, new GUIContent("タイプ"));
-                        var paramTypeChanged = EditorGUI.EndChangeCheck();
-                        EditorGUILayout.PropertyField(bitTypeProp, new GUIContent("ビット数"));
-                        if (!bitTypeProp.hasMultipleDifferentValues
-                            && (ResizableSyncParameters.BitType)bitTypeProp.enumValueIndex == ResizableSyncParameters.BitType.Custom)
+                        if (element.isExpanded)
                         {
-                            EditorGUI.showMixedValue = customBitCountProp.hasMultipleDifferentValues;
+                            EditorGUILayout.PropertyField(paramNameProp, new GUIContent("パラメータ名"));
                             EditorGUI.BeginChangeCheck();
-                            var bitCount = EditorGUILayout.IntSlider(
-                                "カスタムBit数",
-                                customBitCountProp.intValue,
-                                ResizableSyncParameters.MinCustomBitCount,
-                                ResizableSyncParameters.MaxCustomBitCount);
-                            if (EditorGUI.EndChangeCheck())
-                                customBitCountProp.intValue = bitCount;
-                            EditorGUI.showMixedValue = false;
-                        }
-
-                        var paramType = (ResizableSyncParameters.ParamType)paramTypeProp.enumValueIndex;
-                        if (paramTypeProp.hasMultipleDifferentValues)
-                        {
-                            DrawHelpBoxWithDefaultFont("タイプが異なる項目を同時に選択しています。", MessageType.None);
-                        }
-                        else if (paramType == ResizableSyncParameters.ParamType.Int)
-                        {
-                            EditorGUILayout.PropertyField(intRangePresetProp, new GUIContent("Int範囲"));
-                            if (!intRangePresetProp.hasMultipleDifferentValues
-                                && (ResizableSyncParameters.IntRangePreset)intRangePresetProp.enumValueIndex == ResizableSyncParameters.IntRangePreset.Custom)
+                            EditorGUILayout.PropertyField(paramTypeProp, new GUIContent("タイプ"));
+                            var paramTypeChanged = EditorGUI.EndChangeCheck();
+                            EditorGUILayout.PropertyField(bitTypeProp, new GUIContent("ビット数"));
+                            if (!bitTypeProp.hasMultipleDifferentValues
+                                && (ResizableSyncParameters.BitType)bitTypeProp.enumValueIndex == ResizableSyncParameters.BitType.Custom)
                             {
-                                DrawIntCustomMin(customIntMinProp, element, showSummary);
+                                EditorGUI.showMixedValue = customBitCountProp.hasMultipleDifferentValues;
+                                EditorGUI.BeginChangeCheck();
+                                var bitCount = EditorGUILayout.IntSlider(
+                                    "カスタムBit数",
+                                    customBitCountProp.intValue,
+                                    ResizableSyncParameters.MinCustomBitCount,
+                                    ResizableSyncParameters.MaxCustomBitCount);
+                                if (EditorGUI.EndChangeCheck())
+                                    customBitCountProp.intValue = bitCount;
+                                EditorGUI.showMixedValue = false;
                             }
-                        }
-                        else
-                        {
-                            EditorGUI.BeginChangeCheck();
-                            EditorGUILayout.PropertyField(floatRangePresetProp, new GUIContent("Float範囲"));
-                            if (EditorGUI.EndChangeCheck())
-                                ApplyDefaultDivisionForFloatRange(floatRangePresetProp, divisionTypeProp);
 
-                            if (paramTypeChanged)
-                                ApplyDefaultDivisionForFloatRange(floatRangePresetProp, divisionTypeProp);
-
-                            if (!floatRangePresetProp.hasMultipleDifferentValues
-                                && (ResizableSyncParameters.FloatRangePreset)floatRangePresetProp.enumValueIndex == ResizableSyncParameters.FloatRangePreset.Custom)
+                            var paramType = (ResizableSyncParameters.ParamType)paramTypeProp.enumValueIndex;
+                            if (paramTypeProp.hasMultipleDifferentValues)
                             {
-                                DrawCustomFloatRange(customFloatMinProp, customFloatMaxProp);
+                                DrawHelpBoxWithDefaultFont("タイプが異なる項目を同時に選択しています。", MessageType.None);
                             }
-                            DrawSmoothWeightField(smoothWeightProp);
-
-                            EditorGUILayout.PropertyField(divisionTypeProp, new GUIContent("分割方式"));
-                        }
-
-                        if (showSummary)
-                        {
-                            var description = GetParamDescription(paramType, element);
-                            if (!string.IsNullOrEmpty(description))
-                                DrawHelpBoxWithDefaultFont(description, MessageType.None);
-                        }
-
-                        var fireValueChangedTriggerProp = element.FindPropertyRelative("fireValueChangedTrigger");
-                        EditorGUILayout.PropertyField(fireValueChangedTriggerProp, new GUIContent("値変化トリガー"));
-                        if (showSummary && fireValueChangedTriggerProp != null && fireValueChangedTriggerProp.boolValue)
-                        {
-                            var triggerSourceName = string.IsNullOrEmpty(paramNameProp.stringValue)
-                                ? GetDefaultParamName(element)
-                                : paramNameProp.stringValue;
-                            var triggerName = ResizableSyncParameters.GetValueChangedTriggerName(triggerSourceName);
-                            DrawHelpBoxWithDefaultFont(
-                                "同期段が変わったフレームにトリガーが有効になります。読み込み直後の初期値では発行しません。",
-                                MessageType.None);
-
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(triggerName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = triggerName;
-                            EditorGUILayout.EndHorizontal();
-
-                            var stepCount = GetMaxValue(element) + 1;
-                            if (stepCount > 128)
+                            else if (paramType == ResizableSyncParameters.ParamType.Int)
                             {
+                                EditorGUILayout.PropertyField(intRangePresetProp, new GUIContent("Int範囲"));
+                                if (!intRangePresetProp.hasMultipleDifferentValues
+                                    && (ResizableSyncParameters.IntRangePreset)intRangePresetProp.enumValueIndex == ResizableSyncParameters.IntRangePreset.Custom)
+                                {
+                                    DrawIntCustomMin(customIntMinProp, element, showSummary);
+                                }
+                            }
+                            else
+                            {
+                                EditorGUI.BeginChangeCheck();
+                                EditorGUILayout.PropertyField(floatRangePresetProp, new GUIContent("Float範囲"));
+                                if (EditorGUI.EndChangeCheck())
+                                    ApplyDefaultDivisionForFloatRange(floatRangePresetProp, divisionTypeProp);
+
+                                if (paramTypeChanged)
+                                    ApplyDefaultDivisionForFloatRange(floatRangePresetProp, divisionTypeProp);
+
+                                if (!floatRangePresetProp.hasMultipleDifferentValues
+                                    && (ResizableSyncParameters.FloatRangePreset)floatRangePresetProp.enumValueIndex == ResizableSyncParameters.FloatRangePreset.Custom)
+                                {
+                                    DrawCustomFloatRange(customFloatMinProp, customFloatMaxProp);
+                                }
+                                DrawSmoothWeightField(smoothWeightProp);
+
+                                EditorGUILayout.PropertyField(divisionTypeProp, new GUIContent("分割方式"));
+                            }
+
+                            if (showSummary)
+                            {
+                                var description = GetParamDescription(paramType, element);
+                                if (!string.IsNullOrEmpty(description))
+                                    DrawHelpBoxWithDefaultFont(description, MessageType.None);
+                            }
+
+                            var fireValueChangedTriggerProp = element.FindPropertyRelative("fireValueChangedTrigger");
+                            EditorGUILayout.PropertyField(fireValueChangedTriggerProp, new GUIContent("値変化トリガー"));
+                            if (showSummary && fireValueChangedTriggerProp != null && fireValueChangedTriggerProp.boolValue)
+                            {
+                                var triggerSourceName = string.IsNullOrEmpty(paramNameProp.stringValue)
+                                    ? GetDefaultParamName(element)
+                                    : paramNameProp.stringValue;
+                                var triggerName = ResizableSyncParameters.GetValueChangedTriggerName(triggerSourceName);
                                 DrawHelpBoxWithDefaultFont(
-                                    $"同期段が {stepCount} あるため、トリガー用のステートも同数追加されます。",
-                                    MessageType.Warning);
+                                    "同期段が変わったフレームにトリガーが有効になります。読み込み直後の初期値では発行しません。",
+                                    MessageType.None);
+
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(triggerName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = triggerName;
+                                EditorGUILayout.EndHorizontal();
+
+                                var stepCount = GetMaxValue(element) + 1;
+                                if (stepCount > 128)
+                                {
+                                    DrawHelpBoxWithDefaultFont(
+                                        $"同期段が {stepCount} あるため、トリガー用のステートも同数追加されます。",
+                                        MessageType.Warning);
+                                }
                             }
-                        }
 
-                        if (showSummary && paramType == ResizableSyncParameters.ParamType.Float)
-                        {
-                            var paramName = paramNameProp.stringValue;
-                            if (string.IsNullOrEmpty(paramName))
-                                paramName = GetDefaultParamName(element);
-                            var snappedName = $"{paramName}_Snapped";
-                            var smoothedName = $"{paramName}_Smoothed";
+                            if (showSummary && paramType == ResizableSyncParameters.ParamType.Float)
+                            {
+                                var paramName = paramNameProp.stringValue;
+                                if (string.IsNullOrEmpty(paramName))
+                                    paramName = GetDefaultParamName(element);
+                                var snappedName = $"{paramName}_Snapped";
+                                var smoothedName = $"{paramName}_Smoothed";
 
-                            DrawHelpBoxWithDefaultFont(
-                                "分解能に合わせてスナップとスムージングされた数値を以下から取得できます。(Remoteでの結果はこれに一致します)",
-                                MessageType.None);
+                                DrawHelpBoxWithDefaultFont(
+                                    "分解能に合わせてスナップとスムージングされた数値を以下から取得できます。(Remoteでの結果はこれに一致します)",
+                                    MessageType.None);
 
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(snappedName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = snappedName;
-                            EditorGUILayout.EndHorizontal();
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(snappedName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = snappedName;
+                                EditorGUILayout.EndHorizontal();
 
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(smoothedName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = smoothedName;
-                            EditorGUILayout.EndHorizontal();
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(smoothedName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = smoothedName;
+                                EditorGUILayout.EndHorizontal();
+                            }
                         }
 
                         EditorGUILayout.EndVertical();
@@ -191,16 +204,13 @@ namespace Samirin33.NDMF.Components.Editor
 
                     ApplyArrayRowAction(_syncParamSettings, pendingIndex, pendingAction);
 
-                    using (new EditorGUI.DisabledScope(!canEditArray))
-                    {
-                        if (GUILayout.Button("+ 追加"))
-                            AddElement();
-                    }
+                    if (DrawAddRow("項目を追加", canEditArray))
+                        AddElement();
                 }
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(5);
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawWriteDefaultsSettings(_matchAvatarWriteDefaults, _writeDefault);
                 EditorGUILayout.PropertyField(_replaceWithSmoothedInAnimator, new GUIContent(
                     "Animator内のFloatパラメーターをSmoothedに置き換える",
@@ -208,14 +218,11 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField("マニュアル生成", EditorStyles.boldLabel);
-                if (GUILayout.Button("Animatorをマニュアル生成", GUILayout.Height(15)))
+                if (DrawManualGenerateSection())
                 {
                     serializedObject.ApplyModifiedProperties();
                     ManualGenerateAnimator();
                 }
-                EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
             });
@@ -226,6 +233,7 @@ namespace Samirin33.NDMF.Components.Editor
             var index = _syncParamSettings.arraySize;
             _syncParamSettings.InsertArrayElementAtIndex(index);
             var newElement = _syncParamSettings.GetArrayElementAtIndex(index);
+            newElement.isExpanded = true;
             var bitTypeProp = newElement.FindPropertyRelative("bitType");
             if (bitTypeProp != null)
                 bitTypeProp.enumValueIndex = (int)ResizableSyncParameters.BitType._4bit;
@@ -264,13 +272,13 @@ namespace Samirin33.NDMF.Components.Editor
         private void DrawBulkSmoothWeightControls()
         {
             EditorGUILayout.LabelField("スムーズ度の一括設定", EditorStyles.boldLabel);
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
 
             EditorGUILayout.BeginHorizontal();
             DrawSmoothWeightValue(null, ref _bulkSmoothWeight);
             using (new EditorGUI.DisabledScope(GetFloatElementCount() == 0))
             {
-                if (GUILayout.Button("Floatに一括適用", GUILayout.Width(110)))
+                if (SamirinUi.IconLabelButton(SamirinUi.Icons.Apply, "Floatに一括適用", "Float 項目すべてにスムーズ度を適用", GUILayout.Width(110)))
                     ApplyBulkSmoothWeight();
             }
             EditorGUILayout.EndHorizontal();

@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using nadena.dev.modular_avatar.core;
 using nadena.dev.ndmf.runtime;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -42,8 +43,11 @@ namespace Samirin33.NDMF.Components.Editor
                     ApplyToTargets("Fix Hand Vector を変更");
 
                 EditorGUILayout.Space(8);
-                if (GUILayout.Button("手の向きに合わせて回転を再適用"))
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (SamirinUi.IconButton(SamirinUi.Icons.Refresh, "手の向きに合わせて回転を再適用", 28f))
                     ApplyToTargets("Fix Hand Vector の回転を再適用");
+                EditorGUILayout.EndHorizontal();
             });
         }
 

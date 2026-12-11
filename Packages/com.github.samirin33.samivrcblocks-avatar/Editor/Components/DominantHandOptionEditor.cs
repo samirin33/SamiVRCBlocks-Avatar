@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using nadena.dev.modular_avatar.core;
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -67,9 +68,12 @@ namespace Samirin33.NDMF.Components.Editor
                     EditorGUILayout.Space(6);
                     DrawEntries();
                     EditorGUILayout.Space(4);
-                    applyClicked = GUILayout.Button("選択中の利き手を適用");
-                    if (GUILayout.Button("開発者設定を隠す"))
+                    EditorGUILayout.BeginHorizontal();
+                    GUILayout.FlexibleSpace();
+                    applyClicked = SamirinUi.IconButton(SamirinUi.Icons.Apply, "選択中の利き手を適用", 28f);
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Hidden, "開発者設定を隠す", 28f))
                         ShowDeveloperSettings = false;
+                    EditorGUILayout.EndHorizontal();
                 }
 
                 var undoGroup = -1;
@@ -126,7 +130,7 @@ namespace Samirin33.NDMF.Components.Editor
             if (_entries.arraySize == 0)
             {
                 DrawHelpBoxWithDefaultFont(
-                    "指定がありません。「指定を追加」から Bone Proxy、Fix Hand Vector、または Transform を登録してください。",
+                    "指定がありません。＋ から Bone Proxy、Fix Hand Vector、または Transform を登録してください。",
                     MessageType.Info);
             }
 
@@ -147,11 +151,8 @@ namespace Samirin33.NDMF.Components.Editor
 
             ApplyArrayRowAction(_entries, pendingIndex, pendingAction);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
-            {
-                if (GUILayout.Button("指定を追加"))
-                    AddEntry();
-            }
+            if (DrawAddRow("指定を追加", canEditArray))
+                AddEntry();
         }
 
         ArrayRowAction DrawEntry(SerializedProperty element, int index, bool canEditArray)
@@ -161,7 +162,7 @@ namespace Samirin33.NDMF.Components.Editor
             var typeName = TypeName(type);
             var action = ArrayRowAction.None;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             element.isExpanded = EditorGUILayout.Foldout(element.isExpanded, $"{index + 1}. {typeName}", true);
 
             if (element.isExpanded)
@@ -182,7 +183,8 @@ namespace Samirin33.NDMF.Components.Editor
                 }
 
                 EditorGUILayout.BeginHorizontal();
-                action = DrawArrayRowButtons(index, _entries.arraySize, canEditArray, compact: false);
+                GUILayout.FlexibleSpace();
+                action = DrawArrayRowButtons(index, _entries.arraySize, canEditArray);
                 EditorGUILayout.EndHorizontal();
             }
 
@@ -205,12 +207,23 @@ namespace Samirin33.NDMF.Components.Editor
             using (new EditorGUI.DisabledScope(proxy == null || targets.Length != 1))
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("現在値を右手へ記録"))
+                GUILayout.FlexibleSpace();
+                if (DrawCaptureHandButton(right: true))
                     CaptureBoneProxy(element, proxy, right: true);
-                if (GUILayout.Button("現在値を左手へ記録"))
+                if (DrawCaptureHandButton(right: false))
                     CaptureBoneProxy(element, proxy, right: false);
                 EditorGUILayout.EndHorizontal();
             }
+        }
+
+        /// <summary>現在値を右手 / 左手へ記録するボタン（録画アイコン＋R/L）。</summary>
+        static bool DrawCaptureHandButton(bool right)
+        {
+            return SamirinUi.IconLabelButton(
+                SamirinUi.Icons.Record,
+                right ? "右" : "左",
+                right ? "現在値を右手へ記録" : "現在値を左手へ記録",
+                GUILayout.Width(44f));
         }
 
         static string TypeName(DominantHandOption.EntryType type)
@@ -272,9 +285,10 @@ namespace Samirin33.NDMF.Components.Editor
             using (new EditorGUI.DisabledScope(transform == null || targets.Length != 1))
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("現在値を右手へ記録"))
+                GUILayout.FlexibleSpace();
+                if (DrawCaptureHandButton(right: true))
                     CaptureTransform(element, transform, right: true);
-                if (GUILayout.Button("現在値を左手へ記録"))
+                if (DrawCaptureHandButton(right: false))
                     CaptureTransform(element, transform, right: false);
                 EditorGUILayout.EndHorizontal();
             }

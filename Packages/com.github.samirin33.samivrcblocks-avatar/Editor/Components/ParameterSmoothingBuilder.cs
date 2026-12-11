@@ -233,7 +233,7 @@ namespace Samirin33.NDMF.Components.Editor
 
             controller.AddParameter(new AnimatorControllerParameter
             {
-                name = "ConstOne",
+                name = SamirinGeneratedParameters.ConstOne,
                 type = AnimatorControllerParameterType.Float,
                 defaultFloat = 1f
             });
@@ -337,7 +337,7 @@ namespace Samirin33.NDMF.Components.Editor
                 directTree.AddChild(paramSmoothingTree, threshold);
             }
 
-            SetDirectBlendTreeChildrenParameter(directTree, "ConstOne");
+            SetDirectBlendTreeChildrenParameter(directTree, SamirinGeneratedParameters.ConstOne);
 
             return directTree;
         }

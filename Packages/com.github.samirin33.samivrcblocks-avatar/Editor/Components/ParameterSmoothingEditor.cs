@@ -29,7 +29,7 @@ namespace Samirin33.NDMF.Components.Editor
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("パラメータスムージング設定");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
 
                 if (_defaultSmoothWeight != null)
                     DrawSmoothWeightField(_defaultSmoothWeight, new GUIContent("デフォルトの重み"));
@@ -52,10 +52,17 @@ namespace Samirin33.NDMF.Components.Editor
                         var clampMinProp = element.FindPropertyRelative("clampMin");
                         var clampMaxProp = element.FindPropertyRelative("clampMax");
 
-                        EditorGUILayout.BeginVertical(EditorStyles.helpBox, GUILayout.ExpandWidth(true));
+                        BeginSection();
+
+                        var foldoutTitle = parameterNameProp.hasMultipleDifferentValues
+                            ? "—"
+                            : (string.IsNullOrEmpty(parameterNameProp.stringValue) ? "Param" : parameterNameProp.stringValue);
 
                         EditorGUILayout.BeginHorizontal();
-                        EditorGUILayout.LabelField(parameterNameProp.hasMultipleDifferentValues ? "—" : parameterNameProp.stringValue);
+                        // Foldout の三角が左端に張り付かないよう右へずらす
+                        GUILayout.Space(12f);
+                        // 開閉状態は要素自身の isExpanded に持たせ、並べ替え・削除でずれないようにする
+                        element.isExpanded = EditorGUILayout.Foldout(element.isExpanded, foldoutTitle, true);
                         GUILayout.FlexibleSpace();
                         var action = DrawArrayRowButtons(i, _parameterSmoothingData.arraySize, canEditArray);
                         if (action != ArrayRowAction.None)
@@ -65,39 +72,42 @@ namespace Samirin33.NDMF.Components.Editor
                         }
                         EditorGUILayout.EndHorizontal();
 
-                        EditorGUILayout.PropertyField(parameterNameProp, new GUIContent("パラメータ名"));
-
-                        if (useDefaultProp != null)
+                        if (element.isExpanded)
                         {
-                            EditorGUI.BeginChangeCheck();
-                            EditorGUILayout.PropertyField(useDefaultProp, new GUIContent("デフォルトの設定値を使う"));
-                            if (EditorGUI.EndChangeCheck() && !useDefaultProp.boolValue && _defaultSmoothWeight != null)
-                                smoothWeightProp.floatValue = _defaultSmoothWeight.floatValue;
+                            EditorGUILayout.PropertyField(parameterNameProp, new GUIContent("パラメータ名"));
 
-                            if (!useDefaultProp.boolValue || useDefaultProp.hasMultipleDifferentValues)
+                            if (useDefaultProp != null)
+                            {
+                                EditorGUI.BeginChangeCheck();
+                                EditorGUILayout.PropertyField(useDefaultProp, new GUIContent("デフォルトの設定値を使う"));
+                                if (EditorGUI.EndChangeCheck() && !useDefaultProp.boolValue && _defaultSmoothWeight != null)
+                                    smoothWeightProp.floatValue = _defaultSmoothWeight.floatValue;
+
+                                if (!useDefaultProp.boolValue || useDefaultProp.hasMultipleDifferentValues)
+                                    DrawSmoothWeightField(smoothWeightProp);
+                            }
+                            else
+                            {
                                 DrawSmoothWeightField(smoothWeightProp);
-                        }
-                        else
-                        {
-                            DrawSmoothWeightField(smoothWeightProp);
-                        }
+                            }
 
-                        DrawClampRangeFields(specifyClampRangeProp, clampMinProp, clampMaxProp);
+                            DrawClampRangeFields(specifyClampRangeProp, clampMinProp, clampMaxProp);
 
-                        var paramName = parameterNameProp.stringValue;
-                        if (!parameterNameProp.hasMultipleDifferentValues && !string.IsNullOrEmpty(paramName))
-                        {
-                            var smoothedName = $"{paramName}_Smoothed";
+                            var paramName = parameterNameProp.stringValue;
+                            if (!parameterNameProp.hasMultipleDifferentValues && !string.IsNullOrEmpty(paramName))
+                            {
+                                var smoothedName = $"{paramName}_Smoothed";
 
-                            DrawHelpBoxWithDefaultFont(
-                                "以下のパラメータが出力されます。",
-                                MessageType.None);
+                                DrawHelpBoxWithDefaultFont(
+                                    "以下のパラメータが出力されます。",
+                                    MessageType.None);
 
-                            EditorGUILayout.BeginHorizontal();
-                            EditorGUILayout.LabelField(smoothedName, GUILayout.ExpandWidth(true));
-                            if (GUILayout.Button("コピー", GUILayout.Width(50)))
-                                EditorGUIUtility.systemCopyBuffer = smoothedName;
-                            EditorGUILayout.EndHorizontal();
+                                EditorGUILayout.BeginHorizontal();
+                                EditorGUILayout.LabelField(smoothedName, GUILayout.ExpandWidth(true));
+                                if (DrawCopyIconButton("パラメータ名をコピー"))
+                                    EditorGUIUtility.systemCopyBuffer = smoothedName;
+                                EditorGUILayout.EndHorizontal();
+                            }
                         }
 
                         EditorGUILayout.EndVertical();
@@ -106,23 +116,17 @@ namespace Samirin33.NDMF.Components.Editor
 
                     ApplyArrayRowAction(_parameterSmoothingData, pendingIndex, pendingAction);
 
-                    using (new EditorGUI.DisabledScope(!canEditArray))
-                    {
-                        if (GUILayout.Button("+ 追加"))
-                            AddElement();
-                    }
+                    if (DrawAddRow("パラメータを追加", canEditArray))
+                        AddElement();
                 }
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField("マニュアル生成", EditorStyles.boldLabel);
-                if (GUILayout.Button("Animatorをマニュアル生成", GUILayout.Height(15)))
+                if (DrawManualGenerateSection())
                 {
                     serializedObject.ApplyModifiedProperties();
                     ManualGenerateAnimator();
                 }
-                EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
             });
@@ -133,6 +137,7 @@ namespace Samirin33.NDMF.Components.Editor
             var index = _parameterSmoothingData.arraySize;
             _parameterSmoothingData.InsertArrayElementAtIndex(index);
             var newElement = _parameterSmoothingData.GetArrayElementAtIndex(index);
+            newElement.isExpanded = true;
             var useDefaultProp = newElement.FindPropertyRelative("useDefaultSmoothWeight");
             if (useDefaultProp != null)
                 useDefaultProp.boolValue = true;

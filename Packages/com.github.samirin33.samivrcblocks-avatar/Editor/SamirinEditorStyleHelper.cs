@@ -336,9 +336,13 @@ namespace Samirin33.Editor
             element.style.unityFontDefinition = FontDefinition.FromFont(font);
         }
 
+        /// <summary>
+        /// 通知を既定フォントで描く。名前は互換のため残しているが、箱（HelpBox）は使わず
+        /// <see cref="SamirinUi.Message"/> の枠なしアイコン付きテキストで表示する。
+        /// </summary>
         public static void DrawHelpBoxWithDefaultFont(string message, MessageType type)
         {
-            DrawWithDefaultFont(() => EditorGUILayout.HelpBox(message, type));
+            DrawWithDefaultFont(() => SamirinUi.Message(message, type));
         }
 
         public static void DrawWithDefaultFont(Action drawAction)

@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.Animations;
+using Samirin33.Editor;
 using Samirin33.NDMF.Module;
 
 namespace Samirin33.NDMF.Module.Editor
@@ -11,7 +12,7 @@ namespace Samirin33.NDMF.Module.Editor
     {
         private const float RowSpacing = 2f;
         private const int ExplanationLines = 2;
-        private const float SyncButtonWidth = 48f;
+        private const float SyncButtonWidth = 24f;
 
         private static readonly GUIContent ParamNameContent = new GUIContent("パラメーター名", "Animator のパラメーターから選ぶか、名前を直接入力します。");
         private static readonly GUIContent ParamTypeContent = new GUIContent("型", "Animator に同名のパラメーターがあるときは自動で設定されます。");
@@ -142,7 +143,7 @@ namespace Samirin33.NDMF.Module.Editor
             {
                 fieldRect.width -= SyncButtonWidth + 4f;
                 var buttonRect = new Rect(fieldRect.xMax + 4f, rect.y, SyncButtonWidth, rect.height);
-                if (GUI.Button(buttonRect, SyncContent, EditorStyles.miniButton))
+                if (SamirinUi.IconButton(buttonRect, SamirinUi.Icons.Refresh, SyncContent.tooltip))
                     SyncFromAnimatorParam(matched, paramTypeProp, defaultFloatProp, defaultIntProp, defaultBoolProp);
             }
 

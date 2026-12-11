@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.Animations;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Module;
 
@@ -81,11 +82,9 @@ namespace Samirin33.NDMF.Module.Editor
                         if (paramInfos.Length == 0) continue;
 
                         EditorGUILayout.Space(5);
-                        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                        BeginSection();
 
-                        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                        EditorGUILayout.LabelField(prefab.name);
-                        EditorGUILayout.EndVertical();
+                        EditorGUILayout.LabelField(prefab.name, EditorStyles.boldLabel);
 
                         foreach (var paramInfo in paramInfos)
                         {
@@ -113,10 +112,13 @@ namespace Samirin33.NDMF.Module.Editor
                 }
 
                 EditorGUILayout.Space(10);
-                if (GUILayout.Button("Animatorにパラメーターを追加"))
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (SamirinUi.IconButton(SamirinUi.Icons.AnimatorController, "Animatorにパラメーターを追加", 28f, "▶"))
                 {
                     AddMissingParametersToAnimator(extendedParameters);
                 }
+                EditorGUILayout.EndHorizontal();
             });
         }
 
@@ -128,11 +130,11 @@ namespace Samirin33.NDMF.Module.Editor
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PrefixLabel($"    {param.paramName}");
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("コピー", GUILayout.Width(50)))
+            if (DrawCopyIconButton("パラメーター名をコピー"))
             {
                 EditorGUIUtility.systemCopyBuffer = param.paramName ?? "";
             }
-            if (GUILayout.Button(new GUIContent("削除", "パラメーター定義プレファブからこの項目を削除します（プレファブ自体を書き換えます）"), GUILayout.Width(50)))
+            if (DrawDeleteIconButton("パラメーター定義プレファブからこの項目を削除します（プレファブ自体を書き換えます）"))
             {
                 removeClicked = true;
             }
@@ -146,7 +148,7 @@ namespace Samirin33.NDMF.Module.Editor
             EditorGUILayout.LabelField($"Type: {param.paramType.ToString()}", GUILayout.Width(80));
             EditorGUILayout.LabelField(string.IsNullOrEmpty(defaultStr) ? "" : $"Default: {defaultStr}", GUILayout.Width(120));
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             DrawWithDefaultFont(() => EditorGUILayout.LabelField(explanation, wordWrappedLabel));
             EditorGUILayout.EndVertical();
 
@@ -339,7 +341,8 @@ namespace Samirin33.NDMF.Module.Editor
             else
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("パラメーター追加プレファブを追加"))
+                GUILayout.FlexibleSpace();
+                if (DrawAddIconButton("パラメーター追加プレファブを追加"))
                 {
                     ShowPrefabSelectionMenu(_availablePrefabs);
                 }

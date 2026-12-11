@@ -374,7 +374,7 @@ namespace Samirin33.NDMF.Components.Editor
             {
                 controller.AddParameter(new AnimatorControllerParameter
                 {
-                    name = "dummy",
+                    name = FixDummyParameter.GeneratedDummyParameterName,
                     type = AnimatorControllerParameterType.Bool,
                     defaultBool = true
                 });
@@ -517,7 +517,7 @@ namespace Samirin33.NDMF.Components.Editor
 
                     var changedOut = localChanged.AddTransition(localState);
                     ConfigureInstant(changedOut);
-                    changedOut.AddCondition(AnimatorConditionMode.If, 0, "dummy");
+                    changedOut.AddCondition(AnimatorConditionMode.If, 0, FixDummyParameter.GeneratedDummyParameterName);
                 }
                 else
                 {
@@ -546,13 +546,13 @@ namespace Samirin33.NDMF.Components.Editor
                     remoteIn.AddCondition(boolVal ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0, syncParamName);
                 }
 
-                // Remote: Binary → brunch（dummy=true で Driver 適用直後に戻る）
+                // Remote: Binary → brunch（DUMMY=true で Driver 適用直後に戻る）
                 var remoteOut = remoteState.AddTransition(remoteBrunch);
                 remoteOut.hasExitTime = false;
                 remoteOut.exitTime = 1f;
                 remoteOut.duration = 0f;
                 remoteOut.canTransitionToSelf = true;
-                remoteOut.AddCondition(AnimatorConditionMode.If, 0, "dummy");
+                remoteOut.AddCondition(AnimatorConditionMode.If, 0, FixDummyParameter.GeneratedDummyParameterName);
             }
 
             return new AnimatorControllerLayer
@@ -601,14 +601,14 @@ namespace Samirin33.NDMF.Components.Editor
             localSelfTransition.duration = 0f;
             localSelfTransition.exitTime = 0f;
             localSelfTransition.canTransitionToSelf = true;
-            localSelfTransition.AddCondition(AnimatorConditionMode.If, 0, "dummy");
+            localSelfTransition.AddCondition(AnimatorConditionMode.If, 0, FixDummyParameter.GeneratedDummyParameterName);
 
             var remoteSelfTransition = remoteState.AddTransition(remoteState);
             remoteSelfTransition.hasExitTime = false;
             remoteSelfTransition.duration = 0f;
             remoteSelfTransition.exitTime = 0f;
             remoteSelfTransition.canTransitionToSelf = true;
-            remoteSelfTransition.AddCondition(AnimatorConditionMode.If, 0, "dummy");
+            remoteSelfTransition.AddCondition(AnimatorConditionMode.If, 0, FixDummyParameter.GeneratedDummyParameterName);
 
             return new AnimatorControllerLayer
             {

@@ -258,10 +258,32 @@ namespace Samirin33.NDMF.Components
         }
 
 #if UNITY_EDITOR
+        private struct PlayerFollowEditorOffset
+        {
+            public HumanBodyBones bone;
+            public Vector3 localPosition;
+            public Quaternion localRotation;
+            public Vector3 localScale;
+        }
+
+        /// <summary>
+        /// プレイヤー追従のエディタ反映用。ボーン局所オフセットを保持し、
+        /// ビルド時の「ワールド姿勢を維持してボーン配下へ付ける」見た目に近づける。
+        /// </summary>
+        [NonSerialized]
+        private Dictionary<int, PlayerFollowEditorOffset> _playerFollowEditorOffsets;
+
         private void LateUpdate()
         {
-            if (Application.isPlaying || !editorFollowHumanoid)
+            if (Application.isPlaying)
                 return;
+
+            if (!editorFollowHumanoid)
+            {
+                // 再オン時に今の配置からオフセットを取り直す
+                _playerFollowEditorOffsets = null;
+                return;
+            }
 
             ApplyEditorFollow();
         }
@@ -279,27 +301,122 @@ namespace Samirin33.NDMF.Components
 
             var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
             var armatureRoot = hips != null ? hips.parent : null;
-            if (links == null)
+
+            if (links != null)
+            {
+                foreach (var entry in links)
+                {
+                    if (entry == null || entry.parentChild == null)
+                        continue;
+                    if (!entry.parentIsRoot && !BoneLinkEntry.IsBone(entry.parentBone))
+                        continue;
+
+                    var parent = entry.parentIsRoot
+                        ? armatureRoot
+                        : ResolveHumanoidBone(animator, descriptor, entry.parentBone);
+                    if (parent == null || entry.parentChild == parent)
+                        continue;
+
+                    // ビルド時は parentChild を親ボーン直下で localPosition/Rotation = 0 にする。
+                    // keepLocal は childParent 側の付け替え用なので、親 Child のエディタ反映には影響しない。
+                    // Armature が回転 -90° かつスケール 100 のとき、Transform.position は
+                    // 親スケールを落とすか軸を入れ替えるため TransformMath を使う。
+                    TransformMath.SetWorldPosition(entry.parentChild, TransformMath.GetWorldPosition(parent));
+                    TransformMath.SetWorldRotation(entry.parentChild, TransformMath.GetWorldRotation(parent));
+                }
+            }
+
+            ApplyEditorPlayerFollow(animator, descriptor);
+        }
+
+        private void ApplyEditorPlayerFollow(Animator animator, VRCAvatarDescriptor descriptor)
+        {
+            if (playerFollowObjects == null)
                 return;
 
-            foreach (var entry in links)
+            if (_playerFollowEditorOffsets == null)
+                _playerFollowEditorOffsets = new Dictionary<int, PlayerFollowEditorOffset>();
+
+            foreach (var entry in playerFollowObjects)
             {
-                if (entry == null || entry.parentChild == null)
+                if (entry == null || entry.target == null)
                     continue;
-                if (!entry.parentIsRoot && !BoneLinkEntry.IsBone(entry.parentBone))
-                    continue;
-
-                var parent = entry.parentIsRoot
-                    ? armatureRoot
-                    : ResolveHumanoidBone(animator, descriptor, entry.parentBone);
-                if (parent == null || entry.parentChild == parent)
+                if (!BoneLinkEntry.IsBone(entry.bone))
                     continue;
 
-                // Armature が回転 -90° かつスケール 100 のとき、Transform.position は
-                // 親スケールを落とすか軸を入れ替える。NeckChild が (0, -0.01, 0) 付近に寄る。
-                TransformMath.SetWorldPosition(entry.parentChild, TransformMath.GetWorldPosition(parent));
-                TransformMath.SetWorldRotation(entry.parentChild, TransformMath.GetWorldRotation(parent));
+                var bone = ResolveHumanoidBone(animator, descriptor, entry.bone);
+                if (bone == null || entry.target == bone)
+                    continue;
+
+                // 既に対象ボーン配下なら階層で追従する（ビルド後と同じ）
+                if (IsStrictDescendantOf(entry.target, bone))
+                {
+                    _playerFollowEditorOffsets.Remove(entry.target.GetInstanceID());
+                    continue;
+                }
+
+                var key = entry.target.GetInstanceID();
+                if (!_playerFollowEditorOffsets.TryGetValue(key, out var offset) || offset.bone != entry.bone)
+                {
+                    offset = CaptureLocalOffset(bone, entry.target, entry.bone);
+                    _playerFollowEditorOffsets[key] = offset;
+                }
+
+                ApplyLocalOffset(bone, entry.target, offset);
             }
+        }
+
+        private static PlayerFollowEditorOffset CaptureLocalOffset(
+            Transform bone,
+            Transform target,
+            HumanBodyBones bodyBone)
+        {
+            TransformMath.GetWorldTRS(bone, out var bonePos, out var boneRot, out var boneScale);
+            TransformMath.GetWorldTRS(target, out var targetPos, out var targetRot, out var targetScale);
+
+            var invBoneRot = Quaternion.Inverse(boneRot);
+            var inBone = invBoneRot * (targetPos - bonePos);
+            return new PlayerFollowEditorOffset
+            {
+                bone = bodyBone,
+                localPosition = new Vector3(
+                    DivideScale(inBone.x, boneScale.x),
+                    DivideScale(inBone.y, boneScale.y),
+                    DivideScale(inBone.z, boneScale.z)),
+                localRotation = invBoneRot * targetRot,
+                localScale = new Vector3(
+                    DivideScale(targetScale.x, boneScale.x),
+                    DivideScale(targetScale.y, boneScale.y),
+                    DivideScale(targetScale.z, boneScale.z)),
+            };
+        }
+
+        private static void ApplyLocalOffset(
+            Transform bone,
+            Transform target,
+            PlayerFollowEditorOffset offset)
+        {
+            TransformMath.GetWorldTRS(bone, out var bonePos, out var boneRot, out var boneScale);
+            var worldPos = bonePos + boneRot * Vector3.Scale(boneScale, offset.localPosition);
+            var worldRot = boneRot * offset.localRotation;
+            var worldScale = Vector3.Scale(boneScale, offset.localScale);
+            TransformMath.SetWorldPose(target, worldPos, worldRot, worldScale);
+        }
+
+        private static float DivideScale(float value, float parent)
+        {
+            return Mathf.Abs(parent) > 1e-8f ? value / parent : value;
+        }
+
+        private static bool IsStrictDescendantOf(Transform node, Transform ancestor)
+        {
+            for (var current = node.parent; current != null; current = current.parent)
+            {
+                if (current == ancestor)
+                    return true;
+            }
+
+            return false;
         }
 
         private static Transform ResolveHumanoidBone(

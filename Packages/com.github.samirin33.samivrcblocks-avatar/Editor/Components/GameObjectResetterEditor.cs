@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -55,7 +56,7 @@ namespace Samirin33.NDMF.Components.Editor
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("有効状態");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.PropertyField(_objectEnable, ResetContent);
                 if (IsOnOrMixed(_objectEnable))
                 {
@@ -89,7 +90,7 @@ namespace Samirin33.NDMF.Components.Editor
                     (t, local) => local ? t.localScale : t.lossyScale);
 
                 EditorGUILayout.LabelField("破棄");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.PropertyField(_destroyOnReset, new GUIContent("リセット時にオブジェクトを破棄"));
                 EditorGUILayout.EndVertical();
 
@@ -111,7 +112,7 @@ namespace Samirin33.NDMF.Components.Editor
             Func<Transform, bool, Vector3> readCurrent)
         {
             EditorGUILayout.LabelField(title);
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             EditorGUILayout.PropertyField(enableProp, ResetContent);
             if (IsOnOrMixed(enableProp))
             {
@@ -119,8 +120,12 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.PropertyField(valueProp, ResetValueContent);
 
                 var multi = serializedObject.isEditingMultipleObjects;
-                if (GUILayout.Button(multi ? CopyCurrentMultiContent : CopyCurrentContent))
+                var copyContent = multi ? CopyCurrentMultiContent : CopyCurrentContent;
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (SamirinUi.IconButton(SamirinUi.Icons.Import, $"{copyContent.text}: {copyContent.tooltip}", 28f))
                     CopyCurrentValues(isLocalProp.propertyPath, valueProp.propertyPath, readCurrent);
+                EditorGUILayout.EndHorizontal();
             }
             EditorGUILayout.EndVertical();
             EditorGUILayout.Space(5);

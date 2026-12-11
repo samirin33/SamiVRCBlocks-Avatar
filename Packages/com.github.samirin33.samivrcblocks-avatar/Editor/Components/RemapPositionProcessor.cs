@@ -18,6 +18,8 @@ namespace Samirin33.NDMF.Components.Editor
     {
         private const string IsActiveProperty = "IsActive";
         private const string GlobalWeightProperty = "GlobalWeight";
+        /// <summary>ワールド基準時にアバター直下へ置く、WorldFix 相当の固定ルート名。</summary>
+        private const string WorldFixedRootName = "RemapPositionWorld";
 
         private static readonly string[] LocalScaleProperties =
         {
@@ -68,7 +70,7 @@ namespace Samirin33.NDMF.Components.Editor
 
             using (var animators = new SamirinAnimatorServicesScope(context))
             {
-                BuildRig(component, origin);
+                BuildRig(component, avatarRootObject.transform, origin);
                 ExpandAnimations(component, animators.Services);
             }
         }
@@ -86,7 +88,7 @@ namespace Samirin33.NDMF.Components.Editor
                 return false;
             }
 
-            if (target == avatarRoot || target.parent == null || !target.IsChildOf(avatarRoot))
+            if (target == avatarRoot || !target.IsChildOf(avatarRoot))
             {
                 SamirinBuildContext.ReportWarning(
                     "[RemapPosition] ターゲットはアバタールート配下（ルート自身を除く）のオブジェクトを指定してください。",
@@ -94,7 +96,16 @@ namespace Samirin33.NDMF.Components.Editor
                 return false;
             }
 
+            if (origin != null && !origin.IsChildOf(avatarRoot))
+            {
+                SamirinBuildContext.ReportWarning(
+                    "[RemapPosition] 基準はアバタールート配下のオブジェクトを指定してください。",
+                    component, origin);
+                return false;
+            }
+
             // ターゲットを動かすとソース・基準も動き、Constraint が循環する。
+            // 基準の子へ付け替えるため、基準がターゲット配下だと循環する。
             if (source.IsChildOf(target))
             {
                 SamirinBuildContext.ReportWarning(
@@ -118,39 +129,115 @@ namespace Samirin33.NDMF.Components.Editor
                     component, target);
             }
 
+            if (component.followRotation
+                && (target.TryGetComponent<VRCRotationConstraint>(out _) || target.TryGetComponent<VRCParentConstraint>(out _)))
+            {
+                SamirinBuildContext.ReportWarning(
+                    "[RemapPosition] ターゲットに既に回転を動かす VRC Constraint があります。生成する Rotation Constraint と競合する可能性があります。",
+                    component, target);
+            }
+
             return true;
         }
 
-        /// <param name="origin">基準。未指定時は World プレハブ（シーン外のアセット）で、Constraint のソースにするとワールド原点を指す。</param>
-        private static void BuildRig(RemapPosition component, Transform origin)
+        /// <param name="constraintOrigin">RemapRatio の Constraint ソース。未指定時は World プレハブ。</param>
+        private static void BuildRig(RemapPosition component, Transform avatarRoot, Transform constraintOrigin)
         {
             var target = component.ResolvedTarget;
-            var parent = target.parent;
+            var oldParent = target.parent;
 
-            // ターゲットの親と同じ空間に置くことで、SourcePosition のローカル位置がそのままターゲットのローカル位置になる。
-            var container = CreateChild(parent, UniqueChildName(parent, "RemapPosition"));
-            var scaleSpace = CreateChild(container, "Remap_(" + target.name + ")");
+            // ウェイト 0 の位置は付け替え前の親空間で記録されている。基準空間のローカルへ変換する。
+            var restWorld = oldParent != null
+                ? oldParent.TransformPoint(component.restPosition)
+                : component.restPosition;
+
+            // ターゲットとリグを基準（ワールド基準なら WorldFix 相当の固定オブジェクト）の下へ置く。
+            var originParent = component.origin != null
+                ? component.origin
+                : GetOrCreateWorldFixedRoot(avatarRoot, constraintOrigin);
+
+            if (target.parent != originParent)
+                target.SetParent(originParent, true);
+
+            var restLocal = originParent.InverseTransformPoint(restWorld);
+
+            // SourcePosition のローカル位置がそのままターゲットのローカル位置になるよう、同じ親空間にリグを置く。
+            // 同じ基準を持つ複数の RemapPosition は 1 つの RemapPosition コンテナへまとめる。
+            var container = FindOrCreateChild(originParent, "RemapPosition");
+            var scaleSpace = CreateChild(container, UniqueChildName(container, "Remap_(" + target.name + ")"));
             scaleSpace.localScale = Vector3.one * RemapPosition.ToScale(component.ratio);
             var ratioSpace = CreateChild(scaleSpace, "RemapRatio");
             var follow = CreateChild(ratioSpace, "SourcePosition");
 
             var constraints = new List<Behaviour>
             {
-                AddPositionConstraint(ratioSpace.gameObject, origin, false, Vector3.zero, component.constraintActive, 1f),
+                AddPositionConstraint(ratioSpace.gameObject, constraintOrigin, false, Vector3.zero, component.constraintActive, 1f),
                 AddPositionConstraint(follow.gameObject, component.source, false, Vector3.zero, component.constraintActive, 1f),
             };
 
-            // エディタ反映でターゲットの現在位置は書き換わっているため、ウェイト 0 の位置は記録済みの値を使う。
             var targetConstraint = AddPositionConstraint(
-                target.gameObject, follow, true, component.restPosition, component.constraintActive, component.weight);
+                target.gameObject, follow, true, restLocal, component.constraintActive, component.weight);
             targetConstraint.AffectsPositionX = component.positionX;
             targetConstraint.AffectsPositionY = component.positionY;
             targetConstraint.AffectsPositionZ = component.positionZ;
             constraints.Insert(0, targetConstraint);
 
+            if (component.followRotation)
+                constraints.Add(AddRotationConstraint(target.gameObject, component.source, component.constraintActive));
+
             component.BuiltScaleSpace = scaleSpace;
             component.BuiltTargetConstraint = targetConstraint;
             component.BuiltConstraints = constraints.ToArray();
+        }
+
+        /// <summary>
+        /// WorldFix（位置・回転・スケール固定）と同じく、World プレハブをソースにした固定ルートをアバター直下に用意する。
+        /// </summary>
+        private static Transform GetOrCreateWorldFixedRoot(Transform avatarRoot, Transform worldOrigin)
+        {
+            var existing = avatarRoot.Find(WorldFixedRootName);
+            if (existing != null)
+                return existing;
+
+            var root = CreateChild(avatarRoot, WorldFixedRootName);
+            root.localPosition = Vector3.zero;
+            root.localRotation = Quaternion.identity;
+            root.localScale = Vector3.one;
+
+            var parentConstraint = root.gameObject.AddComponent<VRCParentConstraint>();
+            parentConstraint.AffectsPositionX = true;
+            parentConstraint.AffectsPositionY = true;
+            parentConstraint.AffectsPositionZ = true;
+            parentConstraint.AffectsRotationX = true;
+            parentConstraint.AffectsRotationY = true;
+            parentConstraint.AffectsRotationZ = true;
+            parentConstraint.PositionAtRest = Vector3.zero;
+            parentConstraint.RotationAtRest = Vector3.zero;
+
+            var parentWrapper = (VRCParentConstraintWrapper)AllConstraint.FromComponent(parentConstraint);
+            parentWrapper.TargetTransform = null;
+            parentWrapper.SolveInLocalSpace = false;
+            parentWrapper.AddSource(worldOrigin, 1f);
+            parentWrapper.Weight = 1f;
+            parentWrapper.IsActive = true;
+            parentWrapper.Locked = true;
+
+            var scaleConstraint = root.gameObject.AddComponent<VRCScaleConstraint>();
+            scaleConstraint.AffectsScaleX = true;
+            scaleConstraint.AffectsScaleY = true;
+            scaleConstraint.AffectsScaleZ = true;
+            scaleConstraint.ScaleAtRest = Vector3.one;
+            scaleConstraint.ScaleOffset = Vector3.one;
+
+            var scaleWrapper = (VRCScaleConstraintWrapper)AllConstraint.FromComponent(scaleConstraint);
+            scaleWrapper.TargetTransform = null;
+            scaleWrapper.SolveInLocalSpace = false;
+            scaleWrapper.AddSource(worldOrigin, 1f);
+            scaleWrapper.Weight = 1f;
+            scaleWrapper.IsActive = true;
+            scaleWrapper.Locked = true;
+
+            return root;
         }
 
         private static Transform CreateChild(Transform parent, string name)
@@ -158,6 +245,15 @@ namespace Samirin33.NDMF.Components.Editor
             var child = new GameObject(name).transform;
             child.SetParent(parent, false);
             return child;
+        }
+
+        /// <summary>
+        /// 同名の子があればそれを返し、なければ作る。複数 RemapPosition でコンテナを共有するため。
+        /// </summary>
+        private static Transform FindOrCreateChild(Transform parent, string name)
+        {
+            var existing = parent.Find(name);
+            return existing != null ? existing : CreateChild(parent, name);
         }
 
         /// <summary>
@@ -206,6 +302,26 @@ namespace Samirin33.NDMF.Components.Editor
             return raw;
         }
 
+        private static VRCRotationConstraint AddRotationConstraint(GameObject gameObject, Transform source, bool isActive)
+        {
+            var raw = gameObject.AddComponent<VRCRotationConstraint>();
+            raw.AffectsRotationX = true;
+            raw.AffectsRotationY = true;
+            raw.AffectsRotationZ = true;
+
+            var wrapper = (VRCRotationConstraintWrapper)AllConstraint.FromComponent(raw);
+            wrapper.TargetTransform = null;
+            wrapper.SolveInLocalSpace = false;
+            wrapper.AddSource(source, 1f);
+            // ActivateConstraint は現在の姿勢を保つオフセットを焼き込むため呼ばない。オフセット 0 でソースの回転に一致させる。
+            wrapper.RotationOffset = Vector3.zero;
+            wrapper.RotationAtRest = Vector3.zero;
+            wrapper.Weight = 1f;
+            wrapper.IsActive = isActive;
+            wrapper.Locked = true;
+            return raw;
+        }
+
         #endregion
 
         #region Animation
@@ -240,9 +356,9 @@ namespace Samirin33.NDMF.Components.Editor
                 ? remapper.GetVirtualPathForObject(targetConstraint.transform)
                 : null;
 
-            var constraintPaths = (component.BuiltConstraints ?? new Behaviour[0])
+            var constraintBindings = (component.BuiltConstraints ?? new Behaviour[0])
                 .Where(c => c != null)
-                .Select(c => remapper.GetVirtualPathForObject(c.transform))
+                .Select(c => (path: remapper.GetVirtualPathForObject(c.transform), type: c.GetType()))
                 .ToList();
 
             var clips = new List<VirtualClip>(services.AnimationIndex.GetClipsForObjectPath(componentPath));
@@ -272,8 +388,8 @@ namespace Samirin33.NDMF.Components.Editor
                                 clip.SetFloatCurve(EditorCurveBinding.FloatCurve(scalePath, typeof(Transform), property), CloneCurve(scaleCurve));
                             break;
                         case RemapPosition.ConstraintActiveProperty:
-                            foreach (var path in constraintPaths)
-                                clip.SetFloatCurve(EditorCurveBinding.FloatCurve(path, typeof(VRCPositionConstraint), IsActiveProperty), CloneCurve(curve));
+                            foreach (var (path, type) in constraintBindings)
+                                clip.SetFloatCurve(EditorCurveBinding.FloatCurve(path, type, IsActiveProperty), CloneCurve(curve));
                             break;
                         case RemapPosition.WeightProperty:
                             SetTargetConstraintCurve(clip, targetConstraintPath, GlobalWeightProperty, curve);

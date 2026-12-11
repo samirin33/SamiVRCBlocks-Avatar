@@ -25,7 +25,7 @@ namespace Samirin33.NDMF.Components.Editor
     public static class AxisToParameterProcessor
     {
         private const string ParameterRoot = "SB_AxisToParameter";
-        private const string OneParameter = ParameterRoot + "/One";
+        private const string OneParameter = SamirinGeneratedParameters.ConstOne;
         private const string ModuleObjectName = "AxisToParameter_Module";
         private const string ControllerName = "AxisToParameter_Generated";
         private const string LayerName = "AxisToParameter";

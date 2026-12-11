@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -45,7 +46,9 @@ namespace Samirin33.NDMF.Components.Editor
                 DrawRequirementsList();
 
                 EditorGUILayout.Space(8);
-                if (GUILayout.Button("今すぐチェック", GUILayout.Height(24)))
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (DrawRefreshIconButton("今すぐチェック"))
                 {
                     _installedVersionCache.Clear();
                     PackageVersionCheckerService.CheckAndWarn(
@@ -53,6 +56,7 @@ namespace Samirin33.NDMF.Components.Editor
                         forceDialog: true,
                         showSatisfiedDialog: true);
                 }
+                EditorGUILayout.EndHorizontal();
 
                 serializedObject.ApplyModifiedProperties();
             });
@@ -87,7 +91,7 @@ namespace Samirin33.NDMF.Components.Editor
                             ? $"OK ({installed})"
                             : $"不足 (現在 {installed})";
 
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
 
                 EditorGUILayout.BeginHorizontal();
                 // 開閉状態は要素自身の isExpanded に持たせ、並べ替え・削除で別の要件へずれないようにする。
@@ -96,7 +100,7 @@ namespace Samirin33.NDMF.Components.Editor
                 GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(i <= 0))
                 {
-                    if (GUILayout.Button("▲", GUILayout.Width(24)))
+                    if (SamirinUi.IconButton(null, "1つ上へ移動", 22f, "▲"))
                     {
                         _requirements.MoveArrayElement(i, i - 1);
                         serializedObject.ApplyModifiedProperties();
@@ -106,7 +110,7 @@ namespace Samirin33.NDMF.Components.Editor
 
                 using (new EditorGUI.DisabledScope(i >= _requirements.arraySize - 1))
                 {
-                    if (GUILayout.Button("▼", GUILayout.Width(24)))
+                    if (SamirinUi.IconButton(null, "1つ下へ移動", 22f, "▼"))
                     {
                         _requirements.MoveArrayElement(i, i + 1);
                         serializedObject.ApplyModifiedProperties();
@@ -114,7 +118,7 @@ namespace Samirin33.NDMF.Components.Editor
                     }
                 }
 
-                if (GUILayout.Button("×", GUILayout.Width(24)))
+                if (DrawDeleteIconButton())
                 {
                     _requirements.DeleteArrayElementAtIndex(i);
                     serializedObject.ApplyModifiedProperties();
@@ -134,7 +138,7 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.Space(2);
             }
 
-            if (GUILayout.Button("+ 要件を追加"))
+            if (DrawAddRow("要件を追加"))
                 AddRequirement("", "");
         }
 
@@ -150,7 +154,7 @@ namespace Samirin33.NDMF.Components.Editor
                     displayNameProp.stringValue = presetName;
             }
 
-            if (GUILayout.Button("選択", GUILayout.Width(48)))
+            if (SamirinUi.IconButton(SamirinUi.Icons.Search, "パッケージを選択"))
             {
                 ShowPackagePickerForProperty(packageIdProp, displayNameProp);
             }
@@ -163,7 +167,7 @@ namespace Samirin33.NDMF.Components.Editor
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PropertyField(minVersionProp, new GUIContent("最低バージョン"));
 
-            if (GUILayout.Button("選択", GUILayout.Width(48)))
+            if (SamirinUi.IconButton(SamirinUi.Icons.Search, "バージョンを選択"))
             {
                 ShowVersionPicker(packageId, minVersionProp, installed);
             }
@@ -174,7 +178,7 @@ namespace Samirin33.NDMF.Components.Editor
             GUILayout.FlexibleSpace();
             using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(installed)))
             {
-                if (GUILayout.Button($"現在のバージョンを使う ({(installed ?? "—")})", EditorStyles.miniButton))
+                if (SamirinUi.IconLabelButton(SamirinUi.Icons.Import, installed ?? "—", "現在のバージョンを使う", GUILayout.Width(80f)))
                 {
                     minVersionProp.stringValue = installed;
                     serializedObject.ApplyModifiedProperties();

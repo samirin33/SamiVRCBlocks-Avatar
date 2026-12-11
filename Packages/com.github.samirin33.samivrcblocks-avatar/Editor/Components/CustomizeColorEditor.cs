@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -83,7 +84,7 @@ namespace Samirin33.NDMF.Components.Editor
             for (var i = 0; i < _customInfos.arraySize; i++)
             {
                 var element = _customInfos.GetArrayElementAtIndex(i);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawUserColor(element, i);
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(4);
@@ -125,18 +126,18 @@ namespace Samirin33.NDMF.Components.Editor
 
             ApplyArrayRowAction(_customInfos, pendingIndex, pendingAction);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
-            {
-                if (GUILayout.Button("色を追加"))
-                    AddCustomInfo();
-            }
+            if (DrawAddRow("色を追加", canEditArray))
+                AddCustomInfo();
 
             EditorGUILayout.Space(4);
-            var applyRequested = GUILayout.Button("色を反映");
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            var applyRequested = SamirinUi.IconButton(SamirinUi.Icons.Apply, "色を反映", 28f);
             var previousChanged = GUI.changed;
-            if (GUILayout.Button("開発者設定を隠す"))
+            if (SamirinUi.IconButton(SamirinUi.Icons.Hidden, "開発者設定を隠す", 28f))
                 ShowDeveloperSettings = false;
             GUI.changed = previousChanged;
+            EditorGUILayout.EndHorizontal();
             return applyRequested;
         }
 
@@ -159,7 +160,7 @@ namespace Samirin33.NDMF.Components.Editor
             var title = ColorLabel(nameProp, index);
             var action = ArrayRowAction.None;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             element.isExpanded = FoldoutWithoutChange(
                 element.isExpanded,
                 $"{index + 1}. {title}（反映先 {targetsProp.arraySize}）");
@@ -175,7 +176,8 @@ namespace Samirin33.NDMF.Components.Editor
                 DrawTargets(element, targetsProp, canEditArray);
 
                 EditorGUILayout.BeginHorizontal();
-                action = DrawArrayRowButtons(index, _customInfos.arraySize, canEditArray, compact: false);
+                GUILayout.FlexibleSpace();
+                action = DrawArrayRowButtons(index, _customInfos.arraySize, canEditArray);
                 EditorGUILayout.EndHorizontal();
             }
 
@@ -222,11 +224,8 @@ namespace Samirin33.NDMF.Components.Editor
 
             ApplyArrayRowAction(targetsProp, pendingIndex, pendingAction);
 
-            using (new EditorGUI.DisabledScope(!canEditArray))
-            {
-                if (GUILayout.Button("反映先を追加"))
-                    AddTarget(targetsProp);
-            }
+            if (DrawAddRow("反映先を追加", canEditArray))
+                AddTarget(targetsProp);
         }
 
         ArrayRowAction DrawTarget(
@@ -240,7 +239,7 @@ namespace Samirin33.NDMF.Components.Editor
             var type = (CustomizeColor.TargetType)typeProp.enumValueIndex;
             var action = ArrayRowAction.None;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
             element.isExpanded = FoldoutWithoutChange(element.isExpanded, TargetTitle(element, type));
 
             if (element.isExpanded)
@@ -253,14 +252,15 @@ namespace Samirin33.NDMF.Components.Editor
 
                 DrawHsvShift(info, element);
 
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(targets.Length != 1 || !CanCapture(element, type)))
                 {
-                    if (GUILayout.Button("現在の色を読み取る"))
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Color, "現在の色を読み取る", 28f))
                         CaptureColor(info, element, type);
                 }
 
-                EditorGUILayout.BeginHorizontal();
-                action = DrawArrayRowButtons(index, count, canEditArray, compact: false);
+                action = DrawArrayRowButtons(index, count, canEditArray);
                 EditorGUILayout.EndHorizontal();
             }
 

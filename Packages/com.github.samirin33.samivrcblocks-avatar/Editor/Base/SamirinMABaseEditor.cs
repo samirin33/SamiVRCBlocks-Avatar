@@ -27,11 +27,9 @@ namespace Samirin33.NDMF.Base.Editor
             string.Empty,
             "1 以上を許可: 1 を超える値（よりゆっくり）はこちらに直接入力します。");
 
-        private static readonly GUIContent MoveUpCompactContent = new GUIContent("↑", "1つ上へ移動");
-        private static readonly GUIContent MoveDownCompactContent = new GUIContent("↓", "1つ下へ移動");
-        private static readonly GUIContent MoveUpContent = new GUIContent("上へ");
-        private static readonly GUIContent MoveDownContent = new GUIContent("下へ");
-        private static readonly GUIContent RemoveContent = new GUIContent("削除");
+        private const string MoveUpTooltip = "1つ上へ移動";
+        private const string MoveDownTooltip = "1つ下へ移動";
+        private const string RemoveTooltip = "削除";
 
         private const string MultiEditArrayNote = "複数選択中は項目の追加・削除・並べ替えはできません。1つずつ選択して編集してください。";
 
@@ -119,9 +117,10 @@ namespace Samirin33.NDMF.Base.Editor
         }
 
         /// <summary>
-        /// ↑ / ↓ / 削除 ボタンを横並びで描画する。呼び出し側の BeginHorizontal 内で使う。
+        /// ▲ / ▼ / ゴミ箱 のアイコンボタンを横並びで描画する。呼び出し側の BeginHorizontal 内で使う。
         /// 押されたボタンは戻り値で返すだけなので、配列の変更はループの外で <see cref="ApplyArrayRowAction"/> を呼ぶ。
         /// </summary>
+        /// <param name="compact">互換のため残している。常にアイコン表示で、幅は変わらない。</param>
         protected static ArrayRowAction DrawArrayRowButtons(int index, int count, bool enabled = true, bool compact = true)
         {
             var action = ArrayRowAction.None;
@@ -129,28 +128,68 @@ namespace Samirin33.NDMF.Base.Editor
             {
                 using (new EditorGUI.DisabledScope(index <= 0))
                 {
-                    if (compact
-                            ? GUILayout.Button(MoveUpCompactContent, GUILayout.Width(24f))
-                            : GUILayout.Button(MoveUpContent))
+                    if (SamirinUi.IconButton(null, MoveUpTooltip, 22f, "▲"))
                         action = ArrayRowAction.MoveUp;
                 }
 
                 using (new EditorGUI.DisabledScope(index >= count - 1))
                 {
-                    if (compact
-                            ? GUILayout.Button(MoveDownCompactContent, GUILayout.Width(24f))
-                            : GUILayout.Button(MoveDownContent))
+                    if (SamirinUi.IconButton(null, MoveDownTooltip, 22f, "▼"))
                         action = ArrayRowAction.MoveDown;
                 }
 
-                if (compact
-                        ? GUILayout.Button(RemoveContent, GUILayout.Width(50f))
-                        : GUILayout.Button(RemoveContent))
+                if (SamirinUi.IconButton(SamirinUi.Icons.Delete, RemoveTooltip, 24f))
                     action = ArrayRowAction.Remove;
             }
 
             return action;
         }
+
+        /// <summary>行の値をコピーするアイコンボタン（複製アイコン）。</summary>
+        protected static bool DrawCopyIconButton(string tooltip = "コピー") =>
+            SamirinUi.IconButton(SamirinUi.Icons.Copy, tooltip, 24f);
+
+        /// <summary>項目追加のアイコンボタン（＋）。</summary>
+        protected static bool DrawAddIconButton(string tooltip = "追加", float width = 28f) =>
+            SamirinUi.IconButton(SamirinUi.Icons.Add, tooltip, width);
+
+        /// <summary>削除のアイコンボタン（ゴミ箱）。</summary>
+        protected static bool DrawDeleteIconButton(string tooltip = "削除") =>
+            SamirinUi.IconButton(SamirinUi.Icons.Delete, tooltip, 24f);
+
+        /// <summary>再読み込み・再チェックのアイコンボタン。</summary>
+        protected static bool DrawRefreshIconButton(string tooltip = "再読み込み") =>
+            SamirinUi.IconButton(SamirinUi.Icons.Refresh, tooltip, 24f);
+
+        /// <summary>
+        /// 右寄せの「＋」アイコンボタンだけの行。リストの末尾に項目を足すときに使う。
+        /// </summary>
+        /// <returns>押されたとき true。</returns>
+        protected static bool DrawAddRow(string tooltip = "追加", bool enabled = true)
+        {
+            return SamirinUi.AddRow(tooltip, enabled);
+        }
+
+        /// <summary>
+        /// 「マニュアル生成」セクション。見出し文字と右寄せの Animator アイコンボタンを 1 行で描く。
+        /// </summary>
+        /// <returns>押されたとき true。</returns>
+        protected static bool DrawManualGenerateSection(string title = "マニュアル生成", string tooltip = "Animator をマニュアル生成")
+        {
+            BeginSection();
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+            var pressed = SamirinUi.IconButton(SamirinUi.Icons.AnimatorController, tooltip, 28f, "▶");
+            EditorGUILayout.EndHorizontal();
+            EndSection();
+            return pressed;
+        }
+
+        /// <summary>枠なしセクション（上端の細線）を開く。<see cref="EditorGUILayout.EndVertical"/> で閉じる。</summary>
+        protected static void BeginSection() => SamirinUi.BeginSection();
+
+        /// <summary><see cref="BeginSection"/> を閉じる。</summary>
+        protected static void EndSection() => SamirinUi.EndSection();
 
         /// <returns>配列を変更したとき true。</returns>
         protected static bool ApplyArrayRowAction(SerializedProperty array, int index, ArrayRowAction action)

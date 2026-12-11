@@ -3,6 +3,7 @@ using nadena.dev.modular_avatar.core;
 using UnityEditor;
 using UnityEngine;
 using VRC.SDK3.Avatars.Components;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -157,7 +158,7 @@ namespace Samirin33.NDMF.Components.Editor
                 ? $"置き換え {index + 1}"
                 : description.stringValue;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
 
             const float leftMargin = 8f;
             const float toggleWidth = 18f;
@@ -271,8 +272,11 @@ namespace Samirin33.NDMF.Components.Editor
                     }
                 }
 
-                if (GUILayout.Button("デフォルト値を取得"))
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (SamirinUi.IconButton(SamirinUi.Icons.Import, "デフォルト値を取得", 28f))
                     ApplyDefaultsFromSource(index);
+                EditorGUILayout.EndHorizontal();
             }
 
             EditorGUILayout.EndVertical();
@@ -352,8 +356,11 @@ namespace Samirin33.NDMF.Components.Editor
                         DrawHelpBoxWithDefaultFont(
                             "Source Controller が Merge Animator 側の Animator と一致していません。",
                             MessageType.Warning);
-                        if (GUILayout.Button("Source Controller を再取得"))
+                        EditorGUILayout.BeginHorizontal();
+                        GUILayout.FlexibleSpace();
+                        if (DrawRefreshIconButton("Source Controller を再取得"))
                             SyncDirectModeSourceController();
+                        EditorGUILayout.EndHorizontal();
                     }
                     break;
 
@@ -366,13 +373,13 @@ namespace Samirin33.NDMF.Components.Editor
             EditorGUILayout.Space(4f);
             EditorGUILayout.LabelField("置き換え項目", EditorStyles.boldLabel);
 
-            if (GUILayout.Button("項目を追加"))
+            if (DrawAddRow("置き換え項目を追加"))
                 _overrides.arraySize++;
 
             if (_overrides.arraySize == 0)
             {
                 DrawHelpBoxWithDefaultFont(
-                    "「項目を追加」で置き換え項目を作成し、ターゲット・説明・ステート名（または AudioSource）を指定してください。",
+                    "＋ で置き換え項目を作成し、ターゲット・説明・ステート名（または AudioSource）を指定してください。",
                     MessageType.None);
             }
 
@@ -409,7 +416,7 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.PropertyField(
                     stateNames.GetArrayElementAtIndex(i),
                     new GUIContent($"ステート {i + 1}"));
-                if (GUILayout.Button("削除", GUILayout.Width(48f)))
+                if (DrawDeleteIconButton())
                     removeIndex = i;
 
                 EditorGUILayout.EndHorizontal();
@@ -417,7 +424,7 @@ namespace Samirin33.NDMF.Components.Editor
 
             ApplyArrayRowAction(stateNames, removeIndex, ArrayRowAction.Remove);
 
-            if (GUILayout.Button("ステート名を追加"))
+            if (DrawAddRow("ステート名を追加"))
                 stateNames.arraySize++;
 
             EditorGUI.indentLevel--;
@@ -435,7 +442,7 @@ namespace Samirin33.NDMF.Components.Editor
                 ? $"置き換え {index + 1}"
                 : description.stringValue;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            BeginSection();
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(label, EditorStyles.miniBoldLabel);

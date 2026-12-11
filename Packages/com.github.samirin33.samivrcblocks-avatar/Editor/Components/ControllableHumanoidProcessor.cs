@@ -181,6 +181,10 @@ namespace Samirin33.NDMF.Components.Editor
 
             WarnIfCloneLocalPoseDiffers(component, boneMap, armatureRoot, clonedArmature, avatarRoot);
 
+            // 既存アニメーションは複製（制御）側へ向ける。
+            // links の付け替えで元ボーンの親が変わっても、パスは複製階層のまま解決される。
+            RedirectAnimationsToClones(services.ObjectPathRemapper, armatureRoot, clonedArmature, boneMap);
+
             var originalArmature = new GameObject(ControllableHumanoid.OriginalArmatureName).transform;
             originalArmature.SetParent(avatarRoot, false);
             originalArmature.localPosition = Vector3.zero;
@@ -209,7 +213,11 @@ namespace Samirin33.NDMF.Components.Editor
                 if (!humanoidBones.TryGetValue(kvp.Key, out var bodyBone))
                     continue;
 
-                var follow = AddProxyFollowParentConstraint(kvp.Key.gameObject, kvp.Value);
+                // Hips だけ位置も反映し、それ以外は回転のみ（ローカル位置はヒューマノイド階層に任せる）。
+                var follow = AddProxyFollowParentConstraint(
+                    kvp.Key.gameObject,
+                    kvp.Value,
+                    affectsPosition: bodyBone == HumanBodyBones.Hips);
                 if (follow == null)
                     continue;
 
@@ -631,9 +639,36 @@ namespace Samirin33.NDMF.Components.Editor
         }
 
         /// <summary>
+        /// ヒューマノイド／中間ボーン向けアニメーションを複製側へ付け替える。
+        /// 元ボーンはこの後 OriginalArmature 配下へ移し、links で親も変えるため。
+        /// </summary>
+        private static void RedirectAnimationsToClones(
+            ObjectPathRemapper remapper,
+            Transform armatureRoot,
+            Transform clonedArmature,
+            Dictionary<Transform, Transform> boneMap)
+        {
+            if (remapper == null)
+                return;
+
+            foreach (var kvp in boneMap)
+            {
+                if (kvp.Key == null || kvp.Value == null)
+                    continue;
+                remapper.ReplaceObject(kvp.Key, kvp.Value);
+            }
+
+            if (armatureRoot != null && clonedArmature != null)
+                remapper.ReplaceObject(armatureRoot, clonedArmature);
+        }
+
+        /// <summary>
         /// 複製ボーンに Parent 追従する。
         /// </summary>
-        private static Behaviour AddProxyFollowParentConstraint(GameObject proxy, Transform clonedBone)
+        private static Behaviour AddProxyFollowParentConstraint(
+            GameObject proxy,
+            Transform clonedBone,
+            bool affectsPosition)
         {
             // 制御用の ParentConstraint と共存するため常に新規追加
             var raw = proxy.AddComponent<VRCParentConstraint>();
@@ -643,6 +678,9 @@ namespace Samirin33.NDMF.Components.Editor
 
             wrapper.TargetTransform = null;
             wrapper.SolveInLocalSpace = true;
+            raw.AffectsPositionX = affectsPosition;
+            raw.AffectsPositionY = affectsPosition;
+            raw.AffectsPositionZ = affectsPosition;
             wrapper.AddSource(clonedBone, 1f);
             wrapper.IsActive = true;
             wrapper.Locked = true;

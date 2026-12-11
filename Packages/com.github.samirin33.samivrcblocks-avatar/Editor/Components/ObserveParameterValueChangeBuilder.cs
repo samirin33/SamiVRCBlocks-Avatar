@@ -20,7 +20,7 @@ namespace Samirin33.NDMF.Components.Editor
         }
 
         private const string EmptyMotionGUID = "4de039275b65be24c8f0a641d7a44924";
-        private const string DummyParameterName = "ObserveValueChange/Dummy";
+        private const string DummyParameterName = FixDummyParameter.GeneratedDummyParameterName;
         private const string ReadyParameterName = "ObserveValueChange/Ready";
         private const string QuantizeLayerName = "Quantize";
         private static string GeneratedFolder => "Assets/Generated/SamiVRCBlocks/ObserveParameterValueChange";

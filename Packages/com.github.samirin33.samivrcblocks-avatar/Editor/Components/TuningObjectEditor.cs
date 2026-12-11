@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 
@@ -132,9 +133,11 @@ namespace Samirin33.NDMF.Components.Editor
                     DrawMeshSection();
 
                     var tuning = target as TuningObject;
+                    EditorGUILayout.BeginHorizontal();
+                    GUILayout.FlexibleSpace();
                     if (tuning != null && !serializedObject.isEditingMultipleObjects)
                     {
-                        if (GUILayout.Button("最初の状態を更新"))
+                        if (SamirinUi.IconButton(SamirinUi.Icons.Record, "最初の状態を更新: 現在の姿勢を基準にします", 28f))
                         {
                             serializedObject.ApplyModifiedProperties();
                             tuning.RecordSnapLocalPose();
@@ -142,8 +145,9 @@ namespace Samirin33.NDMF.Components.Editor
                         }
                     }
 
-                    if (GUILayout.Button("開発者設定を隠す"))
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Hidden, "開発者設定を隠す", 28f))
                         ShowDeveloperSettings = false;
+                    EditorGUILayout.EndHorizontal();
                 }
 
                 serializedObject.ApplyModifiedProperties();
@@ -161,15 +165,18 @@ namespace Samirin33.NDMF.Components.Editor
             if (tuning == null || serializedObject.isEditingMultipleObjects)
                 return;
 
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
             using (new EditorGUI.DisabledScope(!tuning.HasSnapLocalPose))
             {
-                if (GUILayout.Button("最初の状態にリセット"))
+                if (SamirinUi.IconButton(SamirinUi.Icons.First, "最初の状態にリセット", 28f))
                 {
                     serializedObject.ApplyModifiedProperties();
                     tuning.ResetToSnapLocalPose();
                     GUIUtility.ExitGUI();
                 }
             }
+            EditorGUILayout.EndHorizontal();
         }
 
         private void DrawSphereSection()
@@ -265,15 +272,16 @@ namespace Samirin33.NDMF.Components.Editor
             for (int i = 0; i < _targetTransforms.arraySize; i++)
             {
                 var element = _targetTransforms.GetArrayElementAtIndex(i);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 DrawTargetElement(element, i);
 
                 if (showButtons)
                 {
                     EditorGUILayout.BeginHorizontal();
+                    GUILayout.FlexibleSpace();
                     using (new EditorGUI.DisabledScope(!HasTargetTransform(element)))
                     {
-                        if (GUILayout.Button("Targetへ移動"))
+                        if (SamirinUi.IconButton(SamirinUi.Icons.Move, "Targetへ移動", 28f))
                         {
                             serializedObject.ApplyModifiedProperties();
                             foreach (var t in targets)
@@ -284,7 +292,7 @@ namespace Samirin33.NDMF.Components.Editor
                             GUIUtility.ExitGUI();
                         }
 
-                        if (GUILayout.Button("差分をOffsetに登録"))
+                        if (SamirinUi.IconButton(SamirinUi.Icons.Import, "差分をOffsetに登録", 28f))
                         {
                             serializedObject.ApplyModifiedProperties();
                             foreach (var t in targets)

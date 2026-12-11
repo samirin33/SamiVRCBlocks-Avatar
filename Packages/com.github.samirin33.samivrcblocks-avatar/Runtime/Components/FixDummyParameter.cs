@@ -13,6 +13,11 @@ namespace Samirin33.NDMF.Components
     [AddComponentMenu("SamiVRCBlocks-Avatar/SB FixDummyParameter")]
     public class FixDummyParameter : SamirinMABase
     {
+        /// <summary>
+        /// このパッケージが生成する Animator で使う、1フレーム即時遷移用ダミー Bool の名前。
+        /// </summary>
+        public const string GeneratedDummyParameterName = SamirinGeneratedParameters.Dummy;
+
         [Tooltip("1フレーム即時遷移に使うダミー Bool のパラメーター名。大文字小文字は区別されます。")]
         public string[] dummyParameterNames = new string[0];
     }

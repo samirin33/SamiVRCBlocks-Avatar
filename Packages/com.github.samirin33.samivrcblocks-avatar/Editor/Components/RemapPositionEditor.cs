@@ -23,6 +23,7 @@ namespace Samirin33.NDMF.Components.Editor
         private SerializedProperty _positionX;
         private SerializedProperty _positionY;
         private SerializedProperty _positionZ;
+        private SerializedProperty _followRotation;
         private SerializedProperty _editorApply;
 
         private void OnEnable()
@@ -37,6 +38,7 @@ namespace Samirin33.NDMF.Components.Editor
             _positionX = serializedObject.FindProperty("positionX");
             _positionY = serializedObject.FindProperty("positionY");
             _positionZ = serializedObject.FindProperty("positionZ");
+            _followRotation = serializedObject.FindProperty("followRotation");
             _editorApply = serializedObject.FindProperty("editorApply");
         }
 
@@ -48,7 +50,8 @@ namespace Samirin33.NDMF.Components.Editor
 
                 DrawHelpBoxWithDefaultFont(
                     "ソースの位置（基準からの相対）に倍率をかけた位置へ、ターゲットを VRC Position Constraint で動かします。" +
-                    "ビルド時にターゲットの親の下へリマップ用のオブジェクトを生成します。" +
+                    "回転追従をオンにすると、ターゲットにソースの回転を追う VRC Rotation Constraint も付けます。" +
+                    "ビルド時にターゲットを基準（未指定ならワールド固定オブジェクト）の子へ付け替え、リマップ用のオブジェクトを生成します。" +
                     "倍率・Constraint 有効・ウェイト・軸はアニメーションで操作でき、ビルド時に生成先へ書き換えます。",
                     MessageType.Info);
 
@@ -62,11 +65,13 @@ namespace Samirin33.NDMF.Components.Editor
 
                 EditorGUILayout.PropertyField(_origin, new GUIContent("基準", _origin.tooltip));
                 if (!_origin.hasMultipleDifferentValues && _origin.objectReferenceValue == null)
-                    DrawHelpBoxWithDefaultFont("基準が未指定のため、ワールド原点 (0, 0, 0) を基準にします。", MessageType.Info);
+                    DrawHelpBoxWithDefaultFont(
+                        "基準が未指定のため、ワールド原点 (0, 0, 0) を基準にし、ターゲットはビルド時にワールド固定オブジェクト（RemapPositionWorld）の子になります。",
+                        MessageType.Info);
                 EditorGUILayout.Space(5);
 
                 EditorGUILayout.LabelField("リマップ");
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                BeginSection();
                 EditorGUILayout.PropertyField(_ratio, new GUIContent("倍率", _ratio.tooltip));
                 if (!_ratio.hasMultipleDifferentValues && Mathf.Abs(_ratio.floatValue) < RemapPosition.MinAbsRatio)
                 {
@@ -88,6 +93,7 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.PropertyField(_positionZ, AxisZContent, GUILayout.MinWidth(40f));
                 EditorGUIUtility.labelWidth = labelWidth;
                 EditorGUILayout.EndHorizontal();
+                EditorGUILayout.PropertyField(_followRotation, new GUIContent("回転を追従", _followRotation.tooltip));
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.Space(5);
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using nadena.dev.modular_avatar.core;
+using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 using Samirin33.NDMF.Components;
 using UnityEditor;
@@ -73,9 +74,10 @@ namespace Samirin33.NDMF.Components.Editor
                 else
                 {
                     EditorGUILayout.BeginHorizontal();
-                    if (GUILayout.Button("名前に Dummy を含む Bool を追加"))
+                    GUILayout.FlexibleSpace();
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Add, "名前に Dummy を含む Bool を追加", 28f))
                         AddDummyNamedBools(_dummyParameterNames, merges);
-                    if (GUILayout.Button(new GUIContent("再チェック", "Animator の状態を読み直して比較結果を更新します"), GUILayout.Width(80)))
+                    if (SamirinUi.IconButton(SamirinUi.Icons.Refresh, "再チェック: Animator の状態を読み直して比較結果を更新します"))
                         InvalidateCache();
                     EditorGUILayout.EndHorizontal();
                 }

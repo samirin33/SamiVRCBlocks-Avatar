@@ -212,7 +212,7 @@ namespace Samirin33.NDMF.Components.Editor
 
             controller.AddParameter(new AnimatorControllerParameter
             {
-                name = "dummy",
+                name = FixDummyParameter.GeneratedDummyParameterName,
                 type = AnimatorControllerParameterType.Bool,
                 defaultBool = true
             });
@@ -244,7 +244,7 @@ namespace Samirin33.NDMF.Components.Editor
             selfTransition.duration = 0f;
             selfTransition.exitTime = 0f;
             selfTransition.canTransitionToSelf = true;
-            selfTransition.AddCondition(AnimatorConditionMode.If, 0, "dummy");
+            selfTransition.AddCondition(AnimatorConditionMode.If, 0, FixDummyParameter.GeneratedDummyParameterName);
 
             return new AnimatorControllerLayer
             {
