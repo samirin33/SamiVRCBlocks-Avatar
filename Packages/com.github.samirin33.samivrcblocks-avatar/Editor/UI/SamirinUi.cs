@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -7,30 +8,44 @@ namespace Samirin33.Editor
     /// <summary>
     /// SamiVRCBlocks 共通の IMGUI 部品。Animator State Controller の UI 方針に揃える。
     /// ・箱（HelpBox / box スタイル）やカードで囲まない。区切りは上端の細線だけ（<see cref="BeginSection"/>）。
-    /// ・操作ボタンは Unity 標準アイコン＋ツールチップで表す（<see cref="IconButton(string,string,float,string)"/>）。
+    /// ・操作ボタンは SamiBlocks アイコン＋ツールチップで表す（<see cref="IconButton(string,string,float,string)"/>）。
     /// ・通知は枠なしのアイコン付きテキスト（<see cref="Message"/>）。
     /// 新しい Inspector / EditorWindow もこの部品を使い、同じ見た目に揃えること。
     /// </summary>
     public static class SamirinUi
     {
-        /// <summary>よく使うアイコン名。<see cref="EditorGUIUtility.FindTexture(string)"/> / <see cref="EditorGUIUtility.Load(string)"/> で解決する。</summary>
+        /// <summary>
+        /// よく使うアイコンキー。<c>SBIcon_*</c> は
+        /// <c>Packages/.../samivrcblocks-avatar/Editor/Image/Icons</c> から読み、無ければ Unity 組み込みへフォールバックする。
+        /// </summary>
         public static class Icons
         {
-            public const string Add = "Toolbar Plus";
-            public const string Remove = "Toolbar Minus";
-            public const string Delete = "TreeEditor.Trash";
-            public const string Copy = "TreeEditor.Duplicate";
-            public const string Paste = "Clipboard";
-            public const string Refresh = "d_Refresh";
-            public const string Search = "d_Search Icon";
-            public const string Save = "d_SaveAs";
+            public const string Add = "SBIcon_Add";
+            public const string Remove = "SBIcon_Remove";
+            public const string Delete = "SBIcon_Delete";
+            public const string Copy = "SBIcon_Copy";
+            public const string TextCopy = "SBIcon_TextCopy";
+            public const string LinkCopy = "SBIcon_LinkCopy";
+            public const string Paste = "SBIcon_Paste";
+            public const string Open = "SBIcon_Open";
+            /// <summary>フォルダ参照など「開く」操作。<see cref="Open"/> と同じ。</summary>
+            public const string Folder = Open;
+            public const string Refresh = "SBIcon_Refresh";
+            public const string Save = "SBIcon_Save";
+            public const string Linked = "SBIcon_Linked";
+            public const string Unlinked = "SBIcon_Unlinked";
+
+            public const string Search = "SBIcon_Search";
+            public const string BlendTree = "SBIcon_BlendTree";
+            /// <summary>フォールドアウトをすべて展開する。</summary>
+            public const string FallOpen = "SBIcon_FallOpen";
+            /// <summary>フォールドアウトをすべて折りたたむ。</summary>
+            public const string FallClose = "SBIcon_FallClose";
             public const string Apply = "d_preAudioPlayOn";
             public const string Menu = "d__Menu";
             public const string Settings = "d_Settings";
             public const string Import = "d_Import";
             public const string Zoom = "d_ViewToolZoom";
-            public const string Linked = "Linked";
-            public const string Unlinked = "Unlinked";
             public const string Dropdown = "d_icon dropdown";
             public const string Info = "console.infoicon.sml";
             public const string Warning = "console.warnicon.sml";
@@ -46,9 +61,32 @@ namespace Samirin33.Editor
             public const string Visible = "d_scenevis_visible_hover";
             public const string Hidden = "d_scenevis_hidden";
             public const string Favorite = "d_Favorite";
-            public const string Folder = "d_FolderOpened Icon";
             public const string Filter = "d_FilterByLabel";
         }
+
+        private const string CustomIconsDir =
+            "Packages/com.github.samirin33.samivrcblocks-avatar/Editor/Image/Icons";
+
+        private static readonly Dictionary<string, string> CustomIconFallbacks =
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [Icons.Add] = "Toolbar Plus",
+                [Icons.Remove] = "Toolbar Minus",
+                [Icons.Delete] = "TreeEditor.Trash",
+                [Icons.Copy] = "TreeEditor.Duplicate",
+                [Icons.TextCopy] = "TreeEditor.Duplicate",
+                [Icons.LinkCopy] = "Linked",
+                [Icons.Paste] = "Clipboard",
+                [Icons.Open] = "d_FolderOpened Icon",
+                [Icons.Refresh] = "d_Refresh",
+                [Icons.Save] = "d_SaveAs",
+                [Icons.Linked] = "Linked",
+                [Icons.Unlinked] = "Unlinked",
+                [Icons.Search] = "d_Search Icon",
+                [Icons.BlendTree] = "BlendTree Icon",
+                [Icons.FallOpen] = "d_IN_foldout_act_on",
+                [Icons.FallClose] = "d_IN_foldout_act",
+            };
 
         private const float IconButtonHeight = 18f;
 
@@ -67,8 +105,8 @@ namespace Samirin33.Editor
         };
 
         /// <summary>
-        /// アイコン付き GUIContent。型アイコン（"BlendTree Icon" など）は FindTexture で見つからないので Load でも探す。
-        /// どちらでも見つからなければ <paramref name="fallbackText"/>（無ければアイコン名）を文字で出す。
+        /// アイコン付き GUIContent。<c>SBIcon_*</c> はパッケージ内 PNG、それ以外は
+        /// FindTexture / Load。どちらでも見つからなければ <paramref name="fallbackText"/>（無ければアイコン名）を文字で出す。
         /// </summary>
         public static GUIContent Icon(string iconName, string tooltip, string fallbackText = null)
         {
@@ -76,14 +114,7 @@ namespace Samirin33.Editor
             if (IconCache.TryGetValue(key, out var cached) && (cached.image != null || !string.IsNullOrEmpty(cached.text)))
                 return cached;
 
-            Texture2D tex = null;
-            if (!string.IsNullOrEmpty(iconName))
-            {
-                tex = EditorGUIUtility.FindTexture(iconName);
-                if (tex == null)
-                    tex = EditorGUIUtility.Load(iconName) as Texture2D;
-            }
-
+            var tex = LoadIconTexture(iconName);
             var content = tex != null
                 ? new GUIContent(tex, tooltip)
                 : new GUIContent(fallbackText ?? iconName, tooltip);
@@ -194,6 +225,27 @@ namespace Samirin33.Editor
                 pressed = IconButton(Icons.Add, tooltip, 28f);
             EditorGUILayout.EndHorizontal();
             return pressed;
+        }
+
+        private static Texture2D LoadIconTexture(string iconName)
+        {
+            if (string.IsNullOrEmpty(iconName))
+                return null;
+
+            if (iconName.StartsWith("SBIcon_", StringComparison.Ordinal))
+            {
+                var custom = AssetDatabase.LoadAssetAtPath<Texture2D>($"{CustomIconsDir}/{iconName}.png");
+                if (custom != null)
+                    return custom;
+
+                if (!CustomIconFallbacks.TryGetValue(iconName, out iconName))
+                    return null;
+            }
+
+            var tex = EditorGUIUtility.FindTexture(iconName);
+            if (tex != null)
+                return tex;
+            return EditorGUIUtility.Load(iconName) as Texture2D;
         }
 
         private static string MessageIconName(MessageType type) => type switch

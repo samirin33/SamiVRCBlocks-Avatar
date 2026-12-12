@@ -145,9 +145,9 @@ namespace Samirin33.NDMF.Base.Editor
             return action;
         }
 
-        /// <summary>行の値をコピーするアイコンボタン（複製アイコン）。</summary>
+        /// <summary>文字列をクリップボードへコピーするアイコンボタン。</summary>
         protected static bool DrawCopyIconButton(string tooltip = "コピー") =>
-            SamirinUi.IconButton(SamirinUi.Icons.Copy, tooltip, 24f);
+            SamirinUi.IconButton(SamirinUi.Icons.TextCopy, tooltip, 24f);
 
         /// <summary>項目追加のアイコンボタン（＋）。</summary>
         protected static bool DrawAddIconButton(string tooltip = "追加", float width = 28f) =>

@@ -589,9 +589,9 @@ namespace Samirin33.NDMF.Components.Editor
             {
                 EditorGUILayout.BeginHorizontal();
                 GUILayout.FlexibleSpace();
-                if (SamirinUi.IconButton(null, "すべて展開", 22f, "▼"))
+                if (SamirinUi.IconButton(SamirinUi.Icons.FallOpen, "すべて展開", 22f, "▼"))
                     SetAllGroupFoldouts(true);
-                if (SamirinUi.IconButton(null, "すべて折りたたむ", 22f, "▶"))
+                if (SamirinUi.IconButton(SamirinUi.Icons.FallClose, "すべて折りたたむ", 22f, "▶"))
                     SetAllGroupFoldouts(false);
                 EditorGUILayout.EndHorizontal();
                 EditorGUILayout.Space(2);

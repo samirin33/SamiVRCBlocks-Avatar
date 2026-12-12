@@ -1,9 +1,9 @@
 {
   "name": "com.github.samirin33.samivrcblocks-avatar",
   "displayName": "SamiVRCBlocks-Avatar",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "unity": "2022.3",
-  "description": "SamiVRCBlocks-Avatar: NDMF/Modular Avatar based build-time components for VRChat Avatar 3.0.",
+  "description": "VRChat Avatar 3.0 build-time components (NDMF/Modular Avatar): sync bit savings, world fix, remap, and related avatar gimmick helpers.",
   "author": {
     "name": "samirin33",
     "url": "https://github.com/samirin33"
