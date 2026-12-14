@@ -102,13 +102,24 @@ namespace Samirin33.NDMF.Module.Editor
                         selected = i + 1;
                 }
 
-                var index = EditorGUI.Popup(rect, ParamNameContent.text, selected, options);
+                // 一覧はフル名のまま。閉じた表示だけ中央省略で描き直す
+                var fieldRect = EditorGUI.PrefixLabel(rect, ParamNameContent);
+                var index = EditorGUI.Popup(fieldRect, selected, options);
+                if (Event.current.type == EventType.Repaint && index > 0)
+                {
+                    var full = options[index];
+                    var display = SamirinUi.EllipsizeMiddleForPopup(full, fieldRect.width);
+                    if (!string.Equals(display, full, StringComparison.Ordinal))
+                        EditorStyles.popup.Draw(fieldRect, new GUIContent(display, full), false, false, false, false);
+                }
+
                 newValue = index > 0 ? options[index] : string.Empty;
             }
             else
             {
                 EditorGUI.showMixedValue = paramNameProp.hasMultipleDifferentValues;
-                newValue = EditorGUI.DelayedTextField(rect, ParamNameContent, current);
+                var fieldRect = EditorGUI.PrefixLabel(rect, ParamNameContent);
+                newValue = SamirinUi.TextFieldMiddleEllipsis(fieldRect, current, delayed: true);
                 EditorGUI.showMixedValue = false;
             }
 

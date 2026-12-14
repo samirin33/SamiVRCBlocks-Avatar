@@ -22,6 +22,7 @@ SamiVRCBlocks-Avatar の各コンポーネントの使い方です。パッケ�
 | 12 | RemapPosition | ソース位置に倍率をかけた位置へターゲットを動かす | [12](features/12-remap-position.md) |
 | 13 | AxisToParameter | 軸まわりの回転角を Float パラメータとして取る | [13](features/13-axis-to-parameter.md) |
 | 14 | SnappedParameter | Float を n 分割スナップし、スムージング値も出力する | [14](features/14-snapped-parameter.md) |
+| 15 | ContactTracker | ContactSender 位置へ追従（複数は同一 DBT に統合） | [15](features/15-contact-tracker.md) |
 
 ## コンポーネントはあるが個別ドキュメント未整備
 

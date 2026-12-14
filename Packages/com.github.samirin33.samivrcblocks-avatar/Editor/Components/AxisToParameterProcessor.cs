@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -282,6 +283,56 @@ namespace Samirin33.NDMF.Components.Editor
                 component.gameObject, ModuleObjectName, controller, layerPriority: 0, matchAvatarWriteDefaults: false);
             if (module == null)
                 SamirinBuildContext.ReportError("[AxisToParameter] MA Merge Animator の登録に失敗しました。", component);
+        }
+
+        /// <summary>
+        /// インスペクターからのマニュアル生成。Animator を書き出し MA Merge Animator を付ける。
+        /// Contact / Constraint の構造は NDMF ビルド時のみ生成する。
+        /// </summary>
+        public static AnimatorController[] BuildManual(GameObject avatarRootObject, params AxisToParameter[] components)
+        {
+            if (avatarRootObject == null || components == null || components.Length == 0)
+                return Array.Empty<AnimatorController>();
+
+            var result = new List<AnimatorController>();
+            var usedOutputs = new HashSet<string>();
+            var componentIndex = 0;
+
+            foreach (var component in components)
+            {
+                if (component == null)
+                    continue;
+
+                var plan = CreatePlan(component, avatarRootObject.transform, componentIndex, usedOutputs, true);
+                componentIndex++;
+
+                if (plan.Entries.Count == 0)
+                {
+                    SamirinBuildContext.ReportWarning("[AxisToParameter] 有効な項目が無いため何も生成しません。", component);
+                    continue;
+                }
+
+                var path = $"{GeneratedFolder}/{ControllerName}_{componentIndex}.controller";
+                var controller = CreateController(plan, path);
+                if (controller == null)
+                {
+                    SamirinBuildContext.ReportError("[AxisToParameter] Animator Controller の生成に失敗しました。", component);
+                    continue;
+                }
+
+                // Direct BlendTree の加算は Write Defaults オンが前提なので、アバターの設定には合わせない。
+                var module = ModularAvatarMergeAnimatorUtility.RegisterMergeAnimatorModule(
+                    component.gameObject, ModuleObjectName, controller, layerPriority: 0, matchAvatarWriteDefaults: false);
+                if (module == null)
+                {
+                    SamirinBuildContext.ReportError("[AxisToParameter] MA Merge Animator の登録に失敗しました。", component);
+                    continue;
+                }
+
+                result.Add(controller);
+            }
+
+            return result.ToArray();
         }
 
         /// <summary>

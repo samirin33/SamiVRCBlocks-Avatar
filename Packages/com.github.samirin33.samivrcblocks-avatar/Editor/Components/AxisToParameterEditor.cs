@@ -1,6 +1,5 @@
 using UnityEditor;
 using UnityEngine;
-using Samirin33.Editor;
 using Samirin33.NDMF.Base.Editor;
 
 namespace Samirin33.NDMF.Components.Editor
@@ -72,22 +71,30 @@ namespace Samirin33.NDMF.Components.Editor
                 EditorGUILayout.EndVertical();
 
                 EditorGUILayout.Space(8);
-                BeginSection();
-                EditorGUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("確認用", EditorStyles.boldLabel);
-                using (new EditorGUI.DisabledScope(serializedObject.isEditingMultipleObjects))
+                if (DrawManualGenerateSection())
                 {
-                    if (SamirinUi.IconButton(SamirinUi.Icons.Save, "Animator をアセットとして書き出す", 28f))
-                    {
-                        serializedObject.ApplyModifiedProperties();
-                        ExportController();
-                    }
+                    serializedObject.ApplyModifiedProperties();
+                    ManualGenerateAnimator();
                 }
-                EditorGUILayout.EndHorizontal();
-                EditorGUILayout.EndVertical();
 
                 serializedObject.ApplyModifiedProperties();
             });
+        }
+
+        private void ManualGenerateAnimator()
+        {
+            var controllers = ManualGenerateAnimatorsPerAvatar<AxisToParameter>(
+                targets,
+                "AxisToParameter",
+                "Manual Generate AxisToParameter Animator",
+                (avatarRoot, all) => AxisToParameterProcessor.BuildManual(avatarRoot, all));
+            if (controllers == null || controllers.Count > 0)
+                return;
+
+            EditorUtility.DisplayDialog(
+                "AxisToParameter",
+                "有効な項目が無いため Animator は生成されませんでした。Console の警告を確認してください。",
+                "OK");
         }
 
         private void DrawEntries()
@@ -293,18 +300,5 @@ namespace Samirin33.NDMF.Components.Editor
             element.FindPropertyRelative("customValueMax").floatValue = 1f;
         }
 
-        private void ExportController()
-        {
-            var component = target as AxisToParameter;
-            var controller = AxisToParameterProcessor.ExportController(component);
-            if (controller == null)
-            {
-                EditorUtility.DisplayDialog("AxisToParameter", "有効な項目が無いため書き出せませんでした。Console の警告を確認してください。", "OK");
-                return;
-            }
-
-            AssetDatabase.SaveAssets();
-            SelectGeneratedAnimators(new[] { controller });
-        }
     }
 }

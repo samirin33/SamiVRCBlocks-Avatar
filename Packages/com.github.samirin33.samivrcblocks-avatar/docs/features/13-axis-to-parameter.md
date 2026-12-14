@@ -21,6 +21,7 @@
 4. **ターゲット** に回転を測りたいオブジェクトを指定（未指定なら自身）
 5. **回転軸** と **出力範囲** を選ぶ
 6. インスペクタの「現在の値（目安）」で、エディタ上の姿勢から計算した値を確認できます
+7. 必要なら **マニュアル生成** で Animator と MA Merge Animator を書き出せます（Contact / Constraint の構造はビルド時のみ）
 
 ### オプション・設定
 
@@ -142,7 +143,7 @@ ZeroToOne など一周する範囲では、角度 0° が不連続点になる�
 - 同じパラメーター名を複数の項目に指定した場合、2 つ目以降はスキップします（値が加算されて壊れるため）。
 - Contact 数は計測方式と共有ユニット数で変わります（Local Only でない場合はパフォーマンスランクに含まれます）。インスペクタに生成数を表示します。
 - このオブジェクトやターゲットに非一様なスケールをかけると、Contact の形が歪んで値がずれます。
-- 「Animator をアセットとして書き出す」は確認用です。`Assets/Generated/SamiVRCBlocks/AxisToParameter/` に保存するだけで、シーンには何も追加しません。
+- **マニュアル生成**ボタンで、ビルド前に Animator（`Assets/Generated/SamiVRCBlocks/AxisToParameter/`）と各コンポーネント配下の `AxisToParameter_Module`（MA Merge Animator）を書き出せます。Contact / Constraint の構造はビルド時のみ生成します。
 
 ## 関連
 

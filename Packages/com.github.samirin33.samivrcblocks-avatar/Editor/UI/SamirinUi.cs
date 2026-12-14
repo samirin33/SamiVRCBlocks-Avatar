@@ -89,6 +89,9 @@ namespace Samirin33.Editor
             };
 
         private const float IconButtonHeight = 18f;
+        private const string MiddleEllipsis = "...";
+        private static readonly int MiddleEllipsisTextFieldHash = "SamirinMiddleEllipsisTextField".GetHashCode();
+        private static readonly GUIContent MeasureContent = new GUIContent();
 
         private static readonly Dictionary<(string, string, string), GUIContent> IconCache =
             new Dictionary<(string, string, string), GUIContent>();
@@ -212,6 +215,125 @@ namespace Samirin33.Editor
             }
 
             GUI.Label(labelRect, message, _messageLabel);
+        }
+
+        /// <summary>
+        /// 幅に収まらない文字列を <c>HogeHo..._01</c> のように中央省略する（先頭と末尾を残す）。
+        /// <c>...</c> しか表示できないほど狭い場合は元文字列を返し、通常の右端クリップに任せる。
+        /// パラメーター名の TextField / Popup 表示向け。
+        /// </summary>
+        public static string EllipsizeMiddle(string text, GUIStyle style, float maxWidth)
+        {
+            if (string.IsNullOrEmpty(text) || style == null || maxWidth <= 0f)
+                return text ?? string.Empty;
+
+            MeasureContent.text = text;
+            if (style.CalcSize(MeasureContent).x <= maxWidth)
+                return text;
+
+            MeasureContent.text = MiddleEllipsis;
+            var ellipsisWidth = style.CalcSize(MeasureContent).x;
+            // "..." しか入らない狭さなら中央省略せず、通常の右端クリップに任せる
+            if (ellipsisWidth >= maxWidth)
+                return text;
+
+            var len = text.Length;
+            var lo = 0;
+            var hi = len - 1;
+            string best = null;
+            while (lo <= hi)
+            {
+                var keep = (lo + hi) / 2;
+                if (keep <= 0)
+                {
+                    lo = 1;
+                    continue;
+                }
+
+                // 末尾を優先して見えるように、残りを先頭側へ多めに振る
+                var right = Mathf.Max(1, keep / 2);
+                var left = keep - right;
+                if (left < 1)
+                {
+                    left = 1;
+                    right = Mathf.Max(1, keep - left);
+                }
+
+                if (left + right >= len)
+                    return text;
+
+                var candidate = text.Substring(0, left) + MiddleEllipsis + text.Substring(len - right, right);
+                MeasureContent.text = candidate;
+                if (style.CalcSize(MeasureContent).x <= maxWidth)
+                {
+                    best = candidate;
+                    lo = keep + 1;
+                }
+                else
+                {
+                    hi = keep - 1;
+                }
+            }
+
+            // 先頭・末尾を1文字も残せない場合も通常表示
+            return best ?? text;
+        }
+
+        /// <summary>
+        /// 未フォーカス時は中央省略したパラメーター名を表示し、フォーカス中は通常の TextField で編集する。
+        /// </summary>
+        public static string TextFieldMiddleEllipsis(Rect rect, string text) =>
+            TextFieldMiddleEllipsis(rect, text, delayed: false);
+
+        /// <summary>
+        /// <see cref="TextFieldMiddleEllipsis(Rect,string)"/> と同じだが、
+        /// <paramref name="delayed"/> が true のときは <see cref="EditorGUI.DelayedTextField(Rect,string)"/> を使う。
+        /// </summary>
+        public static string TextFieldMiddleEllipsis(Rect rect, string text, bool delayed)
+        {
+            text ??= string.Empty;
+            var id = GUIUtility.GetControlID(MiddleEllipsisTextFieldHash, FocusType.Passive, rect);
+            var controlName = "SamirinEllipsisTF_" + id;
+            GUI.SetNextControlName(controlName);
+            var next = delayed ? EditorGUI.DelayedTextField(rect, text) : EditorGUI.TextField(rect, text);
+            if (Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() != controlName)
+            {
+                var style = EditorStyles.textField;
+                var contentRect = style.padding.Remove(rect);
+                // Popup 矢印相当の余白は不要。ボーダー内テキスト幅だけ使う
+                if (contentRect.width > 1f)
+                {
+                    var display = EllipsizeMiddle(text, style, contentRect.width);
+                    if (!string.Equals(display, text, StringComparison.Ordinal))
+                        style.Draw(rect, new GUIContent(display, text), false, false, false, false);
+                }
+            }
+
+            return next;
+        }
+
+        /// <summary><see cref="TextFieldMiddleEllipsis(Rect,string)"/> の Layout 版（ラベルなし）。</summary>
+        public static string TextFieldMiddleEllipsis(string text, params GUILayoutOption[] options)
+        {
+            var rect = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight, EditorStyles.textField, options);
+            return TextFieldMiddleEllipsis(rect, text);
+        }
+
+        /// <summary><see cref="TextFieldMiddleEllipsis(Rect,string)"/> の Layout 版（ラベル付き）。</summary>
+        public static string TextFieldMiddleEllipsis(string label, string text, params GUILayoutOption[] options)
+        {
+            var rect = EditorGUILayout.GetControlRect(true, EditorGUIUtility.singleLineHeight, EditorStyles.textField, options);
+            rect = EditorGUI.PrefixLabel(rect, new GUIContent(label));
+            return TextFieldMiddleEllipsis(rect, text);
+        }
+
+        /// <summary>Popup / DropdownButton 用。矢印分を除いた幅で中央省略する。</summary>
+        public static string EllipsizeMiddleForPopup(string text, float fieldWidth, GUIStyle style = null)
+        {
+            style ??= EditorStyles.popup;
+            // 右側のドロップダウン矢印と padding
+            var maxWidth = fieldWidth - style.padding.horizontal - 14f;
+            return EllipsizeMiddle(text, style, maxWidth);
         }
 
         /// <summary>右寄せの「＋」アイコンボタンだけの行。リスト末尾へ項目を足すときに使う。</summary>
